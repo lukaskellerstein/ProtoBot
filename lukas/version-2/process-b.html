@@ -1,0 +1,1623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProtoBot V2 Process B</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=JetBrains+Mono:wght@400;600;700&family=Public+Sans:wght@400;600;700&display=swap">
+<style>
+/* Layout: one wide swimlane map (laptop / repo / issues / actions) with a step panel beside it; reference sections below in a 1180px column. */
+:root{
+  --bg:#EDF0F3; --surface:#FFFFFF; --surface-2:#F5F7F9; --code-bg:#F2F4F7;
+  --ink:#121922; --muted:#566170; --hair:#CBD3DC;
+  --accent:#D9472A; --on-accent:#FFFFFF;
+  --ok:#1C7A4C; --bad:#B42318;
+  --l-laptop:#F4ECDC; --l-laptop-ink:#86560E;
+  --l-repo:#E4E8F5; --l-repo-ink:#36459A;
+  --l-issues:#DFEEE7; --l-issues-ink:#226C4B;
+  --l-actions:#EAE5F3; --l-actions-ink:#573893;
+  --p-human:#955800; --p-human-bg:#FBE8C6;
+  --p-agent:#A3295F; --p-agent-bg:#F8DBE7;
+  --p-script:#2A5893; --p-script-bg:#D9E5F6;
+  --p-git:#46505C; --p-git-bg:#E1E5EA;
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Public Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1319; --surface:#171D26; --surface-2:#1C232D; --code-bg:#131920;
+    --ink:#E4E9EF; --muted:#94A0AF; --hair:#2B3441;
+    --accent:#FF6F4F; --on-accent:#1B0E09;
+    --ok:#4CC38A; --bad:#FF7B72;
+    --l-laptop:#211B12; --l-laptop-ink:#E2B062;
+    --l-repo:#171C30; --l-repo-ink:#9DAAF2;
+    --l-issues:#12251D; --l-issues-ink:#62C99C;
+    --l-actions:#1E182B; --l-actions-ink:#B79AEF;
+    --p-human:#F2B95C; --p-human-bg:#3A2A10;
+    --p-agent:#F07DAE; --p-agent-bg:#3A1626;
+    --p-script:#8DB5F0; --p-script-bg:#142640;
+    --p-git:#B5BFCB; --p-git-bg:#262E39;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1319; --surface:#171D26; --surface-2:#1C232D; --code-bg:#131920;
+  --ink:#E4E9EF; --muted:#94A0AF; --hair:#2B3441;
+  --accent:#FF6F4F; --on-accent:#1B0E09;
+  --ok:#4CC38A; --bad:#FF7B72;
+  --l-laptop:#211B12; --l-laptop-ink:#E2B062;
+  --l-repo:#171C30; --l-repo-ink:#9DAAF2;
+  --l-issues:#12251D; --l-issues-ink:#62C99C;
+  --l-actions:#1E182B; --l-actions-ink:#B79AEF;
+  --p-human:#F2B95C; --p-human-bg:#3A2A10;
+  --p-agent:#F07DAE; --p-agent-bg:#3A1626;
+  --p-script:#8DB5F0; --p-script-bg:#142640;
+  --p-git:#B5BFCB; --p-git-bg:#262E39;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+code{font-family:var(--f-mono);font-size:.9em}
+a{color:var(--l-repo-ink)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap.wide{max-width:1660px}
+.hero{padding-block:40px 8px}
+.eyebrow{font:600 12px/1.3 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h1{font:700 clamp(36px,5.4vw,60px)/1.02 var(--f-display);letter-spacing:-.02em;margin:12px 0 14px;text-wrap:balance}
+.lede{max-width:64ch;font-size:17.5px;margin:0}
+.nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:16px;font:600 13px var(--f-body)}
+.nav a{text-decoration:none;border-bottom:1px solid var(--hair);padding-bottom:1px}
+.stores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.store{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;min-width:0}
+.store b{display:block;font:700 14px var(--f-body)}
+.store span{font-size:13.5px}
+.st-repo{background:var(--l-repo)} .st-repo b{color:var(--l-repo-ink)}
+.st-actions{background:var(--l-actions)} .st-actions b{color:var(--l-actions-ink)}
+.st-issues{background:var(--l-issues)} .st-issues b{color:var(--l-issues-ink)}
+.sec{padding-block:34px}
+h2{font:700 clamp(24px,3vw,30px)/1.15 var(--f-display);letter-spacing:-.01em;margin:0 0 6px;text-wrap:balance}
+.sec-intro{color:var(--muted);max-width:72ch;margin:0 0 18px}
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.acard{background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:16px 18px;min-width:0}
+.acard .said{font:600 15px/1.35 var(--f-body);margin:10px 0 8px}
+.acard p{margin:0;font-size:14.5px}
+.verd{display:inline-block;font:700 11px/1 var(--f-mono);letter-spacing:.05em;text-transform:uppercase;padding:5px 8px;border-radius:999px}
+.vd-no{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.vd-yes{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
+.vd-part{color:var(--p-human);background:var(--p-human-bg)}
+@media (max-width:860px){.stores,.cards3{grid-template-columns:1fr}}
+
+/* stage */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+@media (max-width:1200px){.stage{grid-template-columns:minmax(0,1fr)}}
+.mapbox{background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:10px;min-width:0}
+.mapbox:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mapscroll{overflow-x:auto}
+.mapscroll svg{display:block;width:100%;min-width:900px;height:auto}
+.panel{background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:16px 18px;min-width:0}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--hair);background:var(--surface);color:var(--ink);border-radius:9px;padding:7px 12px;font:600 13px var(--f-body);cursor:pointer}
+.btn svg{width:12px;height:12px;fill:currentColor}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:focus-visible,.sb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.count{margin-left:auto;font:600 12px var(--f-mono);color:var(--muted)}
+.step-eyebrow{font:600 11.5px var(--f-mono);color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.step-title{font:700 22px/1.18 var(--f-display);margin:6px 0 10px;text-wrap:balance}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:13px;margin:0 0 10px}
+.meta dt{color:var(--muted);font-weight:600}
+.meta dd{margin:0}
+.wdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.pill{display:inline-block;font:700 10px/1 var(--f-body);letter-spacing:.06em;padding:4px 7px;border-radius:999px;margin-right:3px}
+.pill-human{color:var(--p-human);background:var(--p-human-bg)}
+.pill-agent{color:var(--p-agent);background:var(--p-agent-bg)}
+.pill-script{color:var(--p-script);background:var(--p-script-bg)}
+.pill-git{color:var(--p-git);background:var(--p-git-bg)}
+.step-body{margin:0;font-size:14.5px}
+.card{border:1px solid var(--hair);border-radius:10px;overflow:hidden;margin-top:12px}
+.card-h{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;background:var(--surface-2);border-bottom:1px solid var(--hair);font:600 11.5px var(--f-mono);color:var(--muted)}
+.sk{color:var(--p-human)}
+.card pre{margin:0;padding:12px;font:11.5px/1.6 var(--f-mono);overflow-x:auto;background:var(--code-bg);color:var(--ink)}
+.c-dim{color:var(--muted)} .c-ok{color:var(--ok);font-weight:700} .c-bad{color:var(--bad);font-weight:700}
+.c-key{color:var(--l-repo-ink);font-weight:700} .c-hl{color:var(--accent);font-weight:700}
+.c-add{background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.c-del{background:color-mix(in srgb,var(--bad) 13%,transparent)}
+.lbl{display:inline-block;font:600 10.5px/1 var(--f-mono);padding:3px 7px;border-radius:999px;border:1px solid var(--hair);background:var(--surface)}
+.lbl-go{border-color:var(--ok);color:var(--ok)}
+.note{font-size:12.5px;color:var(--muted);margin:10px 2px 0}
+.tl{display:flex;flex-wrap:wrap;gap:12px 22px;padding:12px 6px 4px}
+.ph{display:flex;flex-direction:column;gap:6px}
+.ph-name{font:600 11px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.ph-steps{display:flex;gap:5px;flex-wrap:wrap}
+.sb{position:relative;width:32px;height:32px;border-radius:8px;border:1px solid var(--hair);background:var(--surface-2);color:var(--ink);font:600 12.5px var(--f-mono);cursor:pointer;overflow:hidden;padding:0}
+.sb[aria-current="step"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.sb .prog{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--on-accent);transform-origin:left center;transform:scaleX(0);opacity:.85}
+
+/* map svg */
+.lane-bg{stroke:none}
+.lane-laptop .lane-bg{fill:var(--l-laptop)} .lane-laptop .lane-name{fill:var(--l-laptop-ink)}
+.lane-repo .lane-bg{fill:var(--l-repo)} .lane-repo .lane-name{fill:var(--l-repo-ink)}
+.lane-issues .lane-bg{fill:var(--l-issues)} .lane-issues .lane-name{fill:var(--l-issues-ink)}
+.lane-actions .lane-bg{fill:var(--l-actions)} .lane-actions .lane-name{fill:var(--l-actions-ink)}
+.lane-name{font:700 13px var(--f-body);letter-spacing:.08em}
+.lane-desc{font:11.5px var(--f-body);fill:var(--muted)}
+.lane-div{stroke:var(--muted);stroke-opacity:.25}
+.note-h{font:700 13px var(--f-body);fill:var(--l-laptop-ink)}
+.note-t{font:12.5px var(--f-body);fill:var(--muted)}
+.note-m{font:600 12px var(--f-mono);fill:var(--ink)}
+.bx,.edge,.elabel{transition:opacity .35s}
+.bx .frame{fill:var(--surface);stroke:var(--hair);stroke-width:1.3}
+.bx.store .frame{fill:var(--surface-2);stroke:var(--muted);stroke-opacity:.75;stroke-dasharray:5 4}
+.bx.container .frame{fill:none;stroke:var(--l-actions-ink);stroke-opacity:.6}
+.bx .sbx{fill:color-mix(in srgb,var(--p-agent) 7%,transparent);stroke:var(--p-agent);stroke-dasharray:5 4;stroke-opacity:.8}
+.bx .sbt{font:700 8.5px var(--f-mono);letter-spacing:.1em;fill:var(--p-agent)}
+.bx .t{font:600 14px var(--f-body);fill:var(--ink)}
+.bx .s{font:11.5px var(--f-body);fill:var(--muted)}
+.bx .tag{font:700 9px var(--f-mono);letter-spacing:.08em;fill:var(--muted)}
+.bx.on .frame{stroke:var(--accent);stroke-width:2.6;stroke-opacity:1}
+.dim{opacity:.3}
+.ring{fill:none;stroke:var(--accent);opacity:0}
+.spill text{font:700 9px var(--f-body);letter-spacing:.06em}
+.sp-human rect{fill:var(--p-human-bg)} .sp-human text{fill:var(--p-human)}
+.sp-agent rect{fill:var(--p-agent-bg)} .sp-agent text{fill:var(--p-agent)}
+.sp-script rect{fill:var(--p-script-bg)} .sp-script text{fill:var(--p-script)}
+.sp-git rect{fill:var(--p-git-bg)} .sp-git text{fill:var(--p-git)}
+.edge{fill:none;stroke:var(--muted);stroke-opacity:.6;stroke-width:1.6;marker-end:url(#arr)}
+.edge.hot{stroke:var(--accent);stroke-opacity:1;stroke-width:2.6;stroke-dasharray:7 6;animation:flow .9s linear infinite;marker-end:url(#arrHot)}
+@keyframes flow{to{stroke-dashoffset:-26}}
+.mk{fill:var(--muted)} .mk-hot{fill:var(--accent)}
+.elabel{font:600 11px var(--f-mono);fill:var(--muted);paint-order:stroke;stroke-width:5px;stroke-linejoin:round}
+.elabel.on{fill:var(--accent)}
+.lb-laptop{stroke:var(--l-laptop)} .lb-repo{stroke:var(--l-repo)} .lb-issues{stroke:var(--l-issues)} .lb-actions{stroke:var(--l-actions)}
+.pk rect,.pk circle{fill:var(--accent)}
+.pk text{font:600 11px var(--f-mono);fill:var(--on-accent)}
+.lg-h{font:700 10.5px var(--f-mono);letter-spacing:.08em;fill:var(--muted)}
+.lg-t{font:12px var(--f-body);fill:var(--ink)}
+.lg-run{fill:var(--surface);stroke:var(--hair)}
+.lg-store{fill:var(--surface-2);stroke:var(--muted);stroke-dasharray:4 3}
+.lg-hot{stroke:var(--accent);stroke-width:2.6;stroke-dasharray:7 6;fill:none}
+
+/* figures */
+.fig{background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:14px;margin:0}
+.fig .scroll{overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:780px}
+.fig figcaption{font-size:13px;color:var(--muted);padding:10px 4px 0}
+.z-h{font:700 13px var(--f-body);fill:var(--ink)}
+.z-s{font:12px var(--f-body);fill:var(--muted)}
+.z-job{fill:var(--surface-2);stroke:var(--l-actions-ink);stroke-opacity:.55}
+.z-tag{font:700 10px var(--f-mono);letter-spacing:.1em;fill:var(--muted)}
+.z-sandbox{fill:color-mix(in srgb,var(--p-agent) 6%,transparent);stroke:var(--p-agent);stroke-dasharray:6 5}
+.zr{fill:var(--surface);stroke:var(--hair)}
+.zt{font:700 15px var(--f-body);fill:var(--ink)}
+.zl{font:12.5px var(--f-body);fill:var(--ink)}
+.key rect{fill:var(--p-script-bg)} .key text{font:600 11px var(--f-mono);fill:var(--p-script)}
+.key-model rect{fill:var(--p-agent-bg)} .key-model text{fill:var(--p-agent)}
+.key-no rect{fill:none;stroke:var(--bad);stroke-dasharray:3 3} .key-no text{fill:var(--bad);text-decoration:line-through}
+.zchip rect{fill:var(--surface);stroke:var(--hair)} .zchip text{font:600 11.5px var(--f-mono);fill:var(--ink)}
+.zc{fill:none;stroke:var(--muted);stroke-opacity:.6;stroke-width:1.5;marker-end:url(#zarr)}
+.hl{fill:color-mix(in srgb,var(--accent) 8%,transparent);stroke:var(--accent);stroke-width:2.5;opacity:0}
+.z-doc rect{fill:var(--accent)} .z-doc text{font:600 11px var(--f-mono);fill:var(--on-accent)}
+.z-dot{fill:var(--accent)}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.col{background:var(--surface);border:1px solid var(--hair);border-radius:12px;padding:14px 16px;min-width:0}
+.col h3{margin:0 0 2px;font:700 17px var(--f-display)}
+.col .sub{font-size:12.5px;color:var(--muted);margin:0 0 8px}
+.col ul{margin:0;padding-left:18px}
+.col li{margin:3px 0;font-size:14px}
+@media (max-width:860px){.cols3{grid-template-columns:1fr}}
+.sr{fill:var(--surface);stroke:var(--hair);stroke-width:1.3}
+.st.alt .sr{fill:var(--surface-2)}
+.st-n{font:700 14px var(--f-body);fill:var(--ink)}
+.st-m{font:11.5px var(--f-body);fill:var(--muted)}
+.chip rect{fill:var(--surface-2);stroke:var(--hair)} .chip text{font:600 10.5px var(--f-mono);fill:var(--ink)}
+.chip.go rect{stroke:var(--ok)} .chip.go text{fill:var(--ok)}
+.chip.warn rect{stroke:var(--p-human)} .chip.warn text{fill:var(--p-human)}
+.se{fill:none;stroke:var(--muted);stroke-opacity:.65;stroke-width:1.5;marker-end:url(#sarr)}
+.sl{font:600 11px var(--f-mono);fill:var(--muted)}
+.sdefs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.sdef{background:var(--surface);border:1px solid var(--hair);border-radius:10px;padding:10px 12px;font-size:13.5px;min-width:0;transition:border-color .3s}
+.sdef b{display:block;font:600 12px var(--f-mono);margin-bottom:2px}
+.sdef.on{border-color:var(--accent)}
+@media (max-width:860px){.sdefs{grid-template-columns:1fr}}
+.gate{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+@media (max-width:900px){.gate{grid-template-columns:1fr}}
+.gbox{background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:16px;min-width:0}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.flist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.flist label{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--hair);border-radius:9px;cursor:pointer;min-width:0}
+.flist input{accent-color:var(--accent);width:16px;height:16px;flex:none}
+.flist code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:12.5px}
+.cls{font:700 10px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:999px;white-space:nowrap}
+.cls-spec{color:var(--l-repo-ink);background:var(--l-repo)}
+.cls-proc{color:var(--p-human);background:var(--p-human-bg)}
+.cls-impl{color:var(--muted);background:var(--surface-2);border:1px solid var(--hair)}
+.verdict{font:700 24px/1.2 var(--f-display);margin:0 0 6px}
+.v-fail{color:var(--bad)} .v-spec{color:var(--l-repo-ink)} .v-impl{color:var(--ok)} .v-none{color:var(--muted)}
+.gate-dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:12px 0 0}
+.gate-dl dt{font-weight:700;color:var(--muted);font-size:13px}
+.gate-dl dd{margin:0;font-size:14px}
+.tbl-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--hair);border-radius:14px}
+table{border-collapse:collapse;width:100%;font:inherit;font-size:14px;min-width:780px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--hair);vertical-align:top}
+th{font:700 11.5px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+td:first-child{font-weight:700;white-space:nowrap}
+tr.grp td{background:var(--surface-2);font:700 11.5px var(--f-mono);letter-spacing:.05em;text-transform:uppercase}
+footer{padding-block:10px 48px;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion: reduce){.edge.hot{animation:none}.bx,.edge,.elabel{transition:none}}
+/* version B additions */
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;padding:10px 8px 2px;font-size:12.5px;color:var(--muted);align-items:center}
+.legend>span{display:inline-flex;align-items:center;gap:6px}
+.lgb{display:inline-block;width:24px;height:14px;border:1.3px solid var(--hair);background:var(--surface);border-radius:4px}
+.lgb.lgs{border-style:dashed;border-color:var(--muted);background:var(--surface-2)}
+.lgm{font:700 10px var(--f-mono);letter-spacing:.08em;color:var(--ink)}
+.lgp{font:600 11px var(--f-mono);font-style:normal;background:var(--accent);color:var(--on-accent);border-radius:999px;padding:2px 8px}
+.lgh{display:inline-block;width:34px;border-top:2.5px dashed var(--accent)}
+.lgnb{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--accent);color:var(--on-accent);font:700 10px var(--f-mono);font-style:normal}
+.nb{fill:var(--accent)} .nbt{font:700 10px var(--f-mono);fill:var(--on-accent)}
+.bnote{margin:10px 0 0;padding:8px 10px;border:1px dashed var(--accent);border-radius:8px;font-size:13.5px}
+.bnote b{color:var(--accent)}
+.sb.isb::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.sb.isb[aria-current="step"]::after{background:var(--on-accent)}
+</style>
+</head>
+<body>
+
+<header class="wrap hero">
+  <div class="eyebrow">Version B · version A plus eight agreed changes · draft</div>
+  <h1>How ProtoBot V2 runs, version B</h1>
+  <p class="lede">V2 turns a prose ask into EARS requirements. Then agents write code until the tests show every requirement. This page shows each step: where it runs, who does it, and what data moves to the next box.</p>
+  <nav class="nav" aria-label="Sections">
+    <a href="#changes">What B changes</a>
+    <a href="#flow">The whole flow</a>
+    <a href="#coordinator">Inside the coordinator</a>
+    <a href="#gaps">Open gaps</a>
+    <a href="#issue-life">Labels on an issue</a>
+    <a href="#source-life">Labels on a source issue</a>
+    <a href="#gate">Which checks run</a>
+    <a href="#boxes">Every box</a>
+  </nav>
+  <div class="stores">
+    <div class="store st-repo"><div><b>Git · main</b><span>What must be true: the spec. The code and tests live here too.</span></div></div>
+    <div class="store st-actions"><div><b>CI artifact</b><span>What is measured: the evidence report for one exact SHA.</span></div></div>
+    <div class="store st-issues"><div><b>GitHub Issues</b><span>Who works on what: managed issues and their labels.</span></div></div>
+  </div>
+</header>
+
+<section class="wrap sec" id="changes">
+  <h2>What B changes</h2>
+  <p class="sec-intro">B is A plus eight agreed changes. B1 to B5 cover the spec, before the merge to main. B6 to B8 cover the build. The map marks new boxes with <b>B</b>, and the step buttons mark changed steps with a dot.</p>
+  <div class="cards3">
+    <div class="acard">
+      <span class="verd vd-yes">Agreed · B1</span>
+      <div class="said">The source issue links to its requirements</div>
+      <p>After the spec PR merges, the coordinator's post-script posts one comment on the source issue. It finds the issue in the <code>sources</code> field (B5), so no agent decides it. The comment lists the REQ IDs, each with a link to its file at the merge SHA, and later the managed issues. It is a pointer, not a copy. The text stays in Git. Steps 13 and 22.</p>
+    </div>
+    <div class="acard">
+      <span class="verd vd-yes">Agreed · B2</span>
+      <div class="said">The source issue shows who drafts it</div>
+      <p>The drafting agent assigns the issue to you and swaps <code>triaged</code> for <code>drafting</code>. If someone already drafts it, the agent stops. After the merge, the coordinator's post-script sets <code>specified</code>. Steps 3, 13 and 22.</p>
+    </div>
+    <div class="acard">
+      <span class="verd vd-yes">Agreed · B3</span>
+      <div class="said">Fullsend triage reads every new source issue, with auto-code off</div>
+      <p><b>What:</b> V2 turns Fullsend's built-in triage agent off. B turns it back on and sets <code>TRIAGE_AUTO_CODE</code> to <code>off</code>. That is a one-line change in ProtoBot's existing <code>.fullsend/harness/triage.yaml</code>, which says <code>"on"</code> today. With <code>off</code>, the triage script never sets <code>ready-to-code</code> and always sets <code>triaged</code>, so triage never starts a coder. One <code>AGENTS.md</code> section adds two rules. First, compare each issue with the spec on main and the open spec PRs, and name the requirements the ask changes. Second, if the issue contradicts another open issue, set <code>blocked</code> and link that issue, so a human decides which ask wins. The stock triage prompt looks only for duplicates and blockers, not for contradictions.</p>
+      <p style="margin-top:8px"><b>Why:</b> in A, nothing reads a new issue until someone starts to draft it. Triage catches four problems before that session. An unclear ask gets <code>needs-info</code> and questions. A duplicate is closed. Two contradicting issues are stopped before anyone drafts either one. And the drafter learns early which requirements the ask replaces, so the first draft has the right <code>supersedes</code>. It also gives the drafting agent a clear queue: only <code>triaged</code> issues. Step 2, new.</p>
+    </div>
+    <div class="acard">
+      <span class="verd vd-yes">Agreed · B4</span>
+      <div class="said">A conflict check on every spec PR</div>
+      <p>An agent compares the new requirements with the spec on main and the other open spec PRs. It reports duplicates and contradictions to the human reviewer, and runs again when main moves. It blocks nothing. A change marked with <code>supersedes</code> counts as "replaced on purpose", so a planned change such as native → web is not a conflict. Step 7, new.</p>
+    </div>
+    <div class="acard">
+      <span class="verd vd-yes">Agreed · B5</span>
+      <div class="said">Each requirement names its source issue</div>
+      <p>A new optional field, <code>sources: ["#12"]</code>, in each requirement file. It is metadata, so it can change without a new ID. The validator allows it, but it cannot check that the issue exists. Steps 4 and 6.</p>
+    </div>
+    <div class="acard">
+      <span class="verd vd-yes">Agreed · B6</span>
+      <div class="said">At most 3 issues are active at once</div>
+      <p><b>What:</b> the post-script admits an issue only when fewer than 3 issues carry <code>assignment-active</code>. The rest stay <code>queued</code>. The limit is one config value.</p>
+      <p style="margin-top:8px"><b>Why:</b> V2 has no limit. With 100 gaps it starts 100 coder runs at once. GitHub then queues the jobs, model costs grow, and parallel PRs that touch the same files conflict. Step 14.</p>
+    </div>
+    <div class="acard">
+      <span class="verd vd-yes">Agreed · B7</span>
+      <div class="said">A test author writes the tests before the coder writes the code</div>
+      <p><b>What:</b> admission sets <code>ready-for-tests</code>. A test author agent reads the EARS text and writes tests that fail on today's code. It pushes them to the issue branch and sets <code>ready-to-code</code>. The coder then makes the tests pass. A changed test needs the reviewer's yes.</p>
+      <p style="margin-top:8px"><b>Why:</b> in V2, one coder writes the code and the tests that judge it. The reviewer is the only guard. The drafting agent cannot write the tests, because no code exists yet to call.</p>
+      <p style="margin-top:8px"><b>Open:</b> the test author is a new custom agent. The stock coder makes a fresh branch from main and deletes an old agent branch with no open PR, so B7 also needs a derived code agent. Steps 14 to 19, step 15 new.</p>
+    </div>
+    <div class="acard">
+      <span class="verd vd-yes">Agreed · B8</span>
+      <div class="said">A managed issue holds at most 5 requirement IDs</div>
+      <p><b>What:</b> the post-script rejects a plan that puts more than 5 REQ IDs in one issue. A coder that finds the issue too big stops and comments "too big". The next coordinator run sets <code>needs-replan</code> and splits the issue.</p>
+      <p style="margin-top:8px"><b>Why:</b> V2 lets the coordinator agent group the requirements as it likes, so one issue can hold 1 ID or 40. V2 lists this as open question 3. Steps 13 and 17.</p>
+    </div>
+    <div class="acard">
+      <span class="verd vd-part">Kept from A</span>
+      <div class="said">Laptop drafting and the second validator run</div>
+      <p>Drafting stays on your laptop for now. The validator still runs both locally and in CI. The local run is quick and optional. Only the CI run is the gate, because nobody can skip it and it checks against the current main.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap sec" id="assumptions">
+  <h2>Your three assumptions, checked</h2>
+  <p class="sec-intro">Two need a correction. The map below shows all three.</p>
+  <div class="cards3">
+    <div class="acard">
+      <span class="verd vd-no">Not in V2</span>
+      <div class="said">"A local repository with a <code>.protobot</code> folder"</div>
+      <p>Your laptop holds a normal clone. The spec is plain files: <code>Vision.md</code>, <code>Architecture.md</code> and <code>spec/</code>. The <code>.protobot/</code> folder was V1. In V2 the laptop does one job: you draft the spec with an agent. A hosted web mode is an open question in V2.</p>
+    </div>
+    <div class="acard">
+      <span class="verd vd-yes">Yes, and the spec too</span>
+      <div class="said">"GitHub holds the source code, and the issues are created there"</div>
+      <p>The repository holds the spec, the code and the tests. Issues come in three kinds: the source issue a person writes, the managed issues the coordinator writes, and one status issue where coordinator runs report.</p>
+    </div>
+    <div class="acard">
+      <span class="verd vd-part">Partly</span>
+      <div class="said">"Comments on issues and PRs trigger the Fullsend pipelines"</div>
+      <p>Most steps start from GitHub events, not from comments. A merge starts the evidence run. Its end starts the coordinator. In B, the coordinator sets <code>ready-for-tests</code>, which starts the test author. The test author sets <code>ready-to-code</code>, which starts a coder. A new bot PR starts the reviewer. A manual <code>/fs-code</code> must pass the same admission check. In B, a new issue also starts Fullsend triage, with auto-code off.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap wide sec" id="flow">
+  <h2>The whole flow, step by step</h2>
+  <p class="sec-intro">One example runs through all 22 steps: source issue #12 asks the health check to say "healthy" instead of "ok". Press play, or pick a step. Arrow keys work when the map has focus.</p>
+  <div class="stage">
+    <div class="mapbox" id="stage" tabindex="0" aria-label="Process map. Use the left and right arrow keys to change the step.">
+      <div class="mapscroll">
+        <svg id="map" viewBox="0 0 1290 714" role="img" aria-label="Swimlane map of ProtoBot V2. Four lanes: your laptop, the GitHub repository, GitHub Issues and GitHub Actions. A source issue first goes to Fullsend triage, then to the drafting agent on the laptop. It becomes a spec PR, which CI and a conflict check examine before a human merges it to main. main runs the evidence workflow, which starts the coordinator. The coordinator writes managed issues, which start a Fullsend coder. The coder opens an implementation PR, which is checked, reviewed and auto-merged back to main."></svg>
+      </div>
+      <div class="legend" aria-label="How to read the map">
+        <span><i class="lgb"></i>runs: a person, an agent or a script</span>
+        <span><i class="lgb lgs"></i>holds data: a file, PR, issue or artifact</span>
+        <span><span class="pill pill-human">HUMAN</span><span class="pill pill-agent">AI AGENT</span><span class="pill pill-script">SCRIPT</span><span class="pill pill-git">GITHUB</span>who acts</span>
+        <span><b class="lgm">CI</b> a plain Actions job · <b class="lgm">FULLSEND</b> runs through Fullsend</span>
+        <span><i class="lgp">data</i> moves in this step, along the <i class="lgh"></i> path</span>
+        <span><i class="lgnb">B</i> a box or a step that is new or changed in B</span>
+      </div>
+      <div class="tl" id="timeline" aria-label="Steps"></div>
+    </div>
+    <aside class="panel" aria-label="Current step">
+      <div class="ctrl">
+        <button class="btn" id="prev" type="button" aria-label="Previous step"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M9 1 L3 6 L9 11 Z"/></svg>Back</button>
+        <button class="btn primary" id="play" type="button"><svg viewBox="0 0 12 12" aria-hidden="true" id="play-ico"><path d="M2 1 L11 6 L2 11 Z"/></svg><span id="play-txt">Play</span></button>
+        <button class="btn" id="next" type="button" aria-label="Next step">Next<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1 L9 6 L3 11 Z"/></svg></button>
+        <span class="count" id="count">1 / 22</span>
+      </div>
+      <div id="panel" aria-live="polite"></div>
+      <p class="note">All data in the cards is a made-up example. A card marked sketch shows a format that V2 does not define.</p>
+    </aside>
+  </div>
+</section>
+
+<section class="wrap sec" id="coordinator">
+  <h2>Inside one coordinator run</h2>
+  <p class="sec-intro">The coordinator is new ProtoBot code. It runs inside Fullsend's existing reusable workflow, as three parts. Only the two scripts hold a GitHub token. The agent in the middle sees a copy of the data and can only propose.</p>
+  <figure class="fig">
+    <div class="scroll">
+      <svg id="zmap" viewBox="0 0 1120 330" role="img" aria-label="One coordinator run. The pre-script reads main, the evidence report and the issues with a read token and stages a snapshot. The snapshot crosses into a sandbox, where the coordinator agent has model access but no GitHub token and writes a plan. The plan crosses back to the post-script, which validates it and writes issues and labels with a write token.">
+        <defs>
+          <marker id="zarr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <text x="10" y="92" class="z-h">GitHub</text>
+        <g class="zchip"><rect x="10" y="104" width="160" height="34" rx="8"/><text x="22" y="126">main @ a1b2c3d</text></g>
+        <g class="zchip"><rect x="10" y="148" width="160" height="34" rx="8"/><text x="22" y="170">evidence report</text></g>
+        <g class="zchip"><rect x="10" y="192" width="160" height="34" rx="8"/><text x="22" y="214">issues · runs · PRs</text></g>
+
+        <rect x="200" y="14" width="720" height="306" rx="14" class="z-job"/>
+        <rect x="208" y="20" width="704" height="48" rx="10" class="hl" id="zh-caller"/>
+        <text x="220" y="40" class="z-h">One GitHub Actions job</text>
+        <text x="220" y="58" class="z-s">caller workflow in the repo → Fullsend reusable dispatch v0.45.0 · one run at a time</text>
+        <text x="232" y="92" class="z-tag">HOST</text>
+        <text x="707" y="92" class="z-tag">HOST</text>
+
+        <rect x="225" y="100" width="200" height="200" rx="12" class="zr"/>
+        <rect x="225" y="100" width="200" height="200" rx="12" class="hl" id="zh-pre"/>
+        <text x="241" y="128" class="zt">pre-script</text>
+        <g class="key"><rect x="241" y="140" width="96" height="22" rx="11"/><text x="289" y="155" text-anchor="middle">read token</text></g>
+        <text x="241" y="214" class="zl">checks the SHAs</text>
+        <text x="241" y="234" class="zl">stages a snapshot</text>
+        <text x="241" y="254" class="zl">strips credentials</text>
+
+        <rect x="452" y="74" width="216" height="236" rx="14" class="z-sandbox"/>
+        <text x="468" y="92" class="z-tag" style="fill:var(--p-agent)">SANDBOX</text>
+        <rect x="460" y="100" width="200" height="200" rx="12" class="zr"/>
+        <rect x="460" y="100" width="200" height="200" rx="12" class="hl" id="zh-agent"/>
+        <text x="476" y="128" class="zt">Coordinator agent</text>
+        <g class="key key-model"><rect x="476" y="140" width="112" height="22" rx="11"/><text x="532" y="155" text-anchor="middle">model access</text></g>
+        <g class="key key-no"><rect x="476" y="168" width="112" height="22" rx="11"/><text x="532" y="183" text-anchor="middle">GitHub token</text></g>
+        <text x="476" y="214" class="zl">reads only the snapshot</text>
+        <text x="476" y="234" class="zl">proposes a plan</text>
+        <text x="476" y="254" class="zl">changes nothing</text>
+        <g id="zthink"><circle cx="596" cy="276" r="3.5" class="z-dot"/><circle cx="610" cy="276" r="3.5" class="z-dot"/><circle cx="624" cy="276" r="3.5" class="z-dot"/></g>
+
+        <rect x="695" y="100" width="200" height="200" rx="12" class="zr"/>
+        <rect x="695" y="100" width="200" height="200" rx="12" class="hl" id="zh-post"/>
+        <text x="711" y="128" class="zt">post-script</text>
+        <g class="key"><rect x="711" y="140" width="100" height="22" rx="11"/><text x="761" y="155" text-anchor="middle">write token</text></g>
+        <text x="711" y="214" class="zl">validates the plan</text>
+        <text x="711" y="234" class="zl">rechecks main</text>
+        <text x="711" y="254" class="zl">writes issues, labels</text>
+
+        <text x="950" y="92" class="z-h">GitHub Issues</text>
+        <g class="zchip"><rect x="950" y="104" width="160" height="34" rx="8"/><text x="962" y="126">#101 queued</text></g>
+        <g class="zchip"><rect x="950" y="148" width="160" height="34" rx="8"/><text x="962" y="170">assignment-active</text></g>
+        <g class="zchip"><rect x="950" y="192" width="160" height="34" rx="8"/><text x="962" y="214">status #1 report</text></g>
+        <rect x="946" y="100" width="168" height="130" rx="10" class="hl" id="zh-issues"/>
+
+        <path class="zc z-read" d="M170 121 C198 121 198 200 225 200"/>
+        <path class="zc z-read" d="M170 165 C198 165 198 200 225 200"/>
+        <path class="zc z-read" d="M170 209 C198 209 198 200 225 200"/>
+        <path class="zc" d="M425 200 L460 200"/>
+        <path class="zc" d="M660 200 L695 200"/>
+        <path class="zc z-write" d="M895 200 C922 200 922 121 950 121"/>
+        <path class="zc z-write" d="M895 200 C922 200 922 165 950 165"/>
+        <path class="zc z-write" d="M895 200 C922 200 922 209 950 209"/>
+
+        <g class="z-doc" id="zdoc1" transform="translate(325,276)" style="opacity:0"><rect x="-40" y="-11" width="80" height="22" rx="11"/><text y="4" text-anchor="middle">snapshot/</text></g>
+        <g class="z-doc" id="zdoc2" transform="translate(560,276)" style="opacity:0"><rect x="-40" y="-11" width="80" height="22" rx="11"/><text y="4" text-anchor="middle">plan.json</text></g>
+      </svg>
+    </div>
+    <figcaption>Model output is data, never an instruction. If the plan fails validation, the post-script changes nothing.</figcaption>
+  </figure>
+  <div class="cols3">
+    <div class="col">
+      <h3>pre-script</h3>
+      <p class="sub">Script · Fullsend host · read token</p>
+      <ul>
+        <li>Checks that the caller SHA, the checkout and the latest main are equal.</li>
+        <li>Checks the evidence run: right workflow, repository, branch, event and SHA.</li>
+        <li>Downloads the report by artifact ID and checks that it is complete.</li>
+        <li>Copies the spec, report, issues, runs and PRs into a folder.</li>
+        <li>Removes every credential from that folder before upload.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h3>Coordinator agent</h3>
+      <p class="sub">AI agent · sandbox · pi runtime · Gemini 3.8 Flash on Vertex AI</p>
+      <ul>
+        <li>Reads only the snapshot.</li>
+        <li>Groups or splits requirement IDs into issues.</li>
+        <li>Proposes dependencies, admissions and closures.</li>
+        <li>Writes structured data. It has no GitHub access.</li>
+        <li>The model credential files are the only secrets inside.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h3>post-script</h3>
+      <p class="sub">Script · Fullsend host · write token, minted again</p>
+      <ul>
+        <li>Validates the schema. A bad plan means no change at all.</li>
+        <li>Checks IDs, scope overlap and current evidence.</li>
+        <li>Checks latest main again before it applies, and before each close.</li>
+        <li>Writes issues, labels and status. It never writes PRs.</li>
+        <li>In B: comments on the source issue with the REQ links, and sets <code>specified</code>.</li>
+        <li>Sets <code>ready-for-tests</code> with an App token. In B, that starts the test author, not the coder.</li>
+        <li>In B: admits at most 3 issues at a time, and rejects an issue with more than 5 REQ IDs.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="wrap sec" id="gaps">
+  <h2>Open gaps</h2>
+  <p class="sec-intro">Five gaps that B does not close yet. G1 to G3 are in the coordinator. It does not pick a few requirements: every run must place every requirement that still lacks passing tests, in a managed issue or on an unassigned list. What V2 leaves open is how it groups them, and which goes first. G4 and G5 come from a new requirement that changes old behavior.</p>
+  <div class="cards3">
+    <div class="acard">
+      <span class="verd vd-no">Gap · G1</span>
+      <div class="said">No rule for how the coordinator groups requirements</div>
+      <p><b>What:</b> the coordinator agent alone decides which REQ IDs go into one managed issue. The post-script checks IDs, overlap and the size limit (B8), but not which IDs belong together. B5 gives each requirement a <code>sources</code> field, but no rule uses it.</p>
+      <p style="margin-top:8px"><b>Why:</b> say source issue #12 has 7 requirements. The agent can put 1 of them with requirements from #40, and spread the other 6 over more issues. When work starts, the scope is frozen, so a bad group stays until a manual recovery. V2 lists grouping as open question 3.</p>
+      <p style="margin-top:8px"><b>Idea, not agreed:</b> keep the requirements of one source issue together. Split a group by interface only when it has more than 5.</p>
+    </div>
+    <div class="acard">
+      <span class="verd vd-no">Gap · G2</span>
+      <div class="said">Nothing says which requirements go first</div>
+      <p><b>What:</b> V2 says the agent proposes "priorities", and that a source issue is "a prioritization hint". It never says how. V2 calls "priority, ownership, and aging policy" open, but only in its CI section (§8.10), not in its open questions.</p>
+      <p style="margin-top:8px"><b>Why:</b> B6 lets only 3 issues run at once. So the queue order decides what waits, and nothing defines that order. Admission checks only dependencies and overlap.</p>
+      <p style="margin-top:8px"><b>Idea, not agreed:</b> the oldest merged spec PR goes first. A human label on the source issue moves its work to the front.</p>
+    </div>
+    <div class="acard">
+      <span class="verd vd-no">Gap · G3</span>
+      <div class="said">The status issue is a placeholder</div>
+      <p><b>What:</b> a human creates one issue that never closes. It exists only because Fullsend's runner needs exactly one issue for each run, and a coordinator run has no issue of its own. It holds run-status comments and nothing else.</p>
+      <p style="margin-top:8px"><b>Why:</b> it holds no work, but other parts need a rule to skip it: triage (on again in B3), the coordination labels and closing. And the run still does not point to the source issues it worked on, because the slot takes only one issue.</p>
+      <p style="margin-top:8px"><b>Idea, not agreed:</b> use the merged PR that started the run. A spec PR already links its source issues. Nobody has tested this with Fullsend's runner.</p>
+    </div>
+    <div class="acard">
+      <span class="verd vd-no">Gap · G4</span>
+      <div class="said">Nobody owns the old requirements that a new one changes</div>
+      <p><b>What:</b> B3 and B4 find the old requirements that a new one changes, but they only report. B4 blocks nothing, and no step makes the drafting agent decide each one. Retiring is also not always enough. An old requirement that is only partly wrong cannot change its text, so the part that still holds needs a new ID with <code>supersedes</code>.</p>
+      <p style="margin-top:8px"><b>Why:</b> if the human misses the B4 comment, two requirements that contradict stay active on main. No code can pass both. V1 had an impact analysis for this. V2 drops it and puts nothing in its place. Steps 3 and 7.</p>
+      <p style="margin-top:8px"><b>Idea, not agreed:</b> the drafting agent owns it. For each active requirement that shares an interface or scope in <code>applies_to</code>, the spec PR records one decision: unaffected, retired, or replaced by a new ID. B4 then checks that list, not only the text.</p>
+    </div>
+    <div class="acard">
+      <span class="verd vd-no">Gap · G5</span>
+      <div class="said">No exit when a missed conflict breaks a test</div>
+      <p><b>What:</b> when G4 slips through, the new code breaks a test that is tagged with a still-active ID. Nobody can fix it the right way. The coder must not change tests (B7), and no agent can edit requirement text. B8 gives an exit for "too big", but not for "the spec contradicts itself".</p>
+      <p style="margin-top:8px"><b>Why:</b> the test author can rewrite the old test so that it passes. Then an active requirement gets a false pass, and only the reviewer can catch it. Or the test author leaves it, and the coder stays stuck with a failing test until a manual recovery. Steps 15 and 17.</p>
+      <p style="margin-top:8px"><b>Idea, not agreed:</b> the same path as B8. A test author or coder that hits a failing test for an active ID outside its scope stops and comments "spec conflict" with both IDs. The coordinator holds both IDs until a human spec PR retires one.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap sec" id="issue-life">
+  <h2>The labels on one managed issue</h2>
+  <p class="sec-intro">A managed issue has no state machine. Its state is its labels and whether it is open. The top row is the normal path. The bottom row shows what happens when something goes wrong.</p>
+  <figure class="fig">
+    <div class="scroll">
+      <svg id="smap" viewBox="0 0 1200 320" role="img" aria-label="Life of a managed issue. Queued, then admitted with assignment-active and ready-for-tests, then the test author and the coder run, PR open, merged, and closed when main evidence passes. A partial merge goes back to admitted. A queued issue with an open dependency is blocked. A failed run keeps assignment-active until manual recovery. A replaced requirement leads to needs-replan and then superseded.">
+        <defs>
+          <marker id="sarr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="mk"/></marker>
+        </defs>
+        <path class="se" d="M170 90 L218 90"/><text class="sl" x="194" y="82" text-anchor="middle">admit</text>
+        <path class="se" d="M420 90 L468 90"/><text class="sl" x="444" y="82" text-anchor="middle">start</text>
+        <path class="se" d="M620 90 L668 90"/><text class="sl" x="644" y="82" text-anchor="middle">PR</text>
+        <path class="se" d="M820 90 L868 90"/><text class="sl" x="844" y="82" text-anchor="middle">merge</text>
+        <path class="se" d="M1020 90 L1058 90"/><text class="sl" x="1039" y="82" text-anchor="middle">pass</text>
+        <path class="se" d="M945 48 C945 14 320 14 320 46"/><text class="sl" x="632" y="16" text-anchor="middle">partial merge: more work in scope</text>
+        <path class="se" d="M75 132 L75 206"/><path class="se" d="M115 208 L115 134"/>
+        <text class="sl" x="125" y="166">↓ a dependency is open</text><text class="sl" x="125" y="184">↑ it is done</text>
+        <path class="se" d="M545 132 L545 206"/><text class="sl" x="553" y="172">run fails</text>
+        <path class="se" d="M500 208 C500 170 330 170 330 134"/>
+        <text class="sl" x="300" y="236" text-anchor="middle">manual recovery</text><text class="sl" x="300" y="252" text-anchor="middle">workflow_dispatch</text>
+        <path class="se" d="M745 132 L745 206"/><text class="sl" x="753" y="166">a scoped ID is replaced,</text><text class="sl" x="753" y="182">or the coder says too big</text>
+        <path class="se" d="M830 250 L898 250"/><text class="sl" x="865" y="310" text-anchor="middle">after replacements exist</text>
+
+        <g class="st" data-s="queued"><rect class="sr" x="20" y="48" width="150" height="84" rx="12"/><rect class="hl" id="sh-0" x="20" y="48" width="150" height="84" rx="12"/>
+          <text class="st-n" x="32" y="72">queued</text>
+          <g class="chip"><rect x="32" y="84" width="58" height="18" rx="9"/><text x="61" y="97" text-anchor="middle">queued</text></g>
+          <text class="st-m" x="32" y="122">waits for a free slot</text></g>
+        <g class="st" data-s="admitted"><rect class="sr" x="220" y="48" width="200" height="84" rx="12"/><rect class="hl" id="sh-1" x="220" y="48" width="200" height="84" rx="12"/>
+          <text class="st-n" x="232" y="72">admitted</text>
+          <g class="chip"><rect x="232" y="84" width="122" height="18" rx="9"/><text x="293" y="97" text-anchor="middle">assignment-active</text></g>
+          <g class="chip go"><rect x="232" y="106" width="104" height="18" rx="9"/><text x="284" y="119" text-anchor="middle">ready-for-tests</text></g></g>
+        <g class="st" data-s="coding"><rect class="sr" x="470" y="48" width="150" height="84" rx="12"/><rect class="hl" id="sh-2" x="470" y="48" width="150" height="84" rx="12"/>
+          <text class="st-n" x="482" y="72">agents running</text>
+          <g class="chip"><rect x="482" y="84" width="122" height="18" rx="9"/><text x="543" y="97" text-anchor="middle">assignment-active</text></g>
+          <text class="st-m" x="482" y="122">tests, then code</text></g>
+        <g class="st" data-s="propen"><rect class="sr" x="670" y="48" width="150" height="84" rx="12"/><rect class="hl" id="sh-3" x="670" y="48" width="150" height="84" rx="12"/>
+          <text class="st-n" x="682" y="72">PR open</text>
+          <g class="chip"><rect x="682" y="84" width="122" height="18" rx="9"/><text x="743" y="97" text-anchor="middle">assignment-active</text></g>
+          <text class="st-m" x="682" y="122">the PR is linked</text></g>
+        <g class="st" data-s="merged"><rect class="sr" x="870" y="48" width="150" height="84" rx="12"/><rect class="hl" id="sh-4" x="870" y="48" width="150" height="84" rx="12"/>
+          <text class="st-n" x="882" y="72">merged</text>
+          <g class="chip"><rect x="882" y="84" width="122" height="18" rx="9"/><text x="943" y="97" text-anchor="middle">assignment-active</text></g>
+          <text class="st-m" x="882" y="122">needs main evidence</text></g>
+        <g class="st" data-s="closed"><rect class="sr" x="1060" y="48" width="120" height="84" rx="12"/><rect class="hl" id="sh-5" x="1060" y="48" width="120" height="84" rx="12"/>
+          <text class="st-n" x="1072" y="72">closed</text>
+          <text class="st-m" x="1072" y="97">label removed</text>
+          <text class="st-m" x="1072" y="115">SHA in comment</text></g>
+
+        <g class="st alt" data-s="blocked"><rect class="sr" x="20" y="208" width="150" height="84" rx="12"/>
+          <text class="st-n" x="32" y="232">blocked</text>
+          <g class="chip warn"><rect x="32" y="244" width="62" height="18" rx="9"/><text x="63" y="257" text-anchor="middle">blocked</text></g>
+          <text class="st-m" x="32" y="282">waits for a dependency</text></g>
+        <g class="st alt" data-s="held"><rect class="sr" x="470" y="208" width="170" height="84" rx="12"/>
+          <text class="st-n" x="482" y="232">run failed</text>
+          <g class="chip"><rect x="482" y="244" width="122" height="18" rx="9"/><text x="543" y="257" text-anchor="middle">assignment-active</text></g>
+          <text class="st-m" x="482" y="282">held until recovery</text></g>
+        <g class="st alt" data-s="replan"><rect class="sr" x="670" y="208" width="160" height="84" rx="12"/>
+          <text class="st-n" x="682" y="232">needs replan</text>
+          <g class="chip warn"><rect x="682" y="244" width="94" height="18" rx="9"/><text x="729" y="257" text-anchor="middle">needs-replan</text></g>
+          <text class="st-m" x="682" y="282">no new dispatch</text></g>
+        <g class="st alt" data-s="superseded"><rect class="sr" x="900" y="208" width="150" height="84" rx="12"/>
+          <text class="st-n" x="912" y="232">superseded</text>
+          <g class="chip warn"><rect x="912" y="244" width="82" height="18" rx="9"/><text x="953" y="257" text-anchor="middle">superseded</text></g>
+          <text class="st-m" x="912" y="282">not delivered</text></g>
+      </svg>
+    </div>
+    <figcaption>Click a state to find its meaning below. Only the coordinator adds <code>assignment-active</code> and <code>ready-for-tests</code>. In B, the test author adds <code>ready-to-code</code>.</figcaption>
+  </figure>
+  <div class="sdefs" id="sdefs">
+    <div class="sdef" data-s="queued"><b>queued</b>The issue exists and holds requirement IDs. The coordinator can still rewrite it. In B, it also waits until fewer than 3 issues are active.</div>
+    <div class="sdef" data-s="admitted"><b>admitted</b>Dependencies are done, no other live issue holds the same ID, and a slot is free. In B, the label starts the test author.</div>
+    <div class="sdef" data-s="coding"><b>agents running</b>The scope is frozen. The test author runs first and sets <code>ready-to-code</code>. Then the coder runs. When a run ends, <code>assignment-active</code> stays.</div>
+    <div class="sdef" data-s="propen"><b>PR open</b>The coordinator records the PR link itself. Fullsend's "Closes #" search is not enough.</div>
+    <div class="sdef" data-s="merged"><b>merged</b>A merge proves nothing yet. The coordinator waits for the main evidence report.</div>
+    <div class="sdef" data-s="closed"><b>closed</b>Every scoped ID that is still active has passing tests on main. The comment names the SHA.</div>
+    <div class="sdef" data-s="blocked"><b>blocked</b>An issue it depends on is not done. No coder starts.</div>
+    <div class="sdef" data-s="held"><b>run failed</b>The label stays on. A person starts <code>workflow_dispatch</code>, and the next run retries, blocks or releases.</div>
+    <div class="sdef" data-s="replan"><b>needs replan</b>A scoped requirement was replaced by a new ID, or the coder said the issue is too big. Old evidence never moves to the new ID.</div>
+    <div class="sdef" data-s="superseded"><b>superseded</b>Replacement issues exist. Superseded is not the same as delivered.</div>
+  </div>
+</section>
+
+<section class="wrap sec" id="source-life">
+  <h2>The labels on a source issue</h2>
+  <p class="sec-intro">New in B. In A, a source issue has no label until it closes. In B, its label shows its stage, so everyone can see if it is clear, who drafts it, and where its requirements are.</p>
+  <figure class="fig">
+    <div class="scroll">
+      <svg viewBox="0 0 1110 240" role="img" aria-label="Labels on a source issue in version B. Fullsend triage moves a new issue to triaged, needs-info or duplicate, or to blocked when it contradicts another open issue. The drafting agent changes triaged to drafting. After the merge, the coordinator sets specified. The issue closes when every ask is verified on main.">
+        <path class="se" d="M170 66 L228 66"/><text class="sl" x="199" y="58" text-anchor="middle">triage</text>
+        <path class="se" d="M400 66 L458 66"/><text class="sl" x="429" y="58" text-anchor="middle">claim</text>
+        <path class="se" d="M630 66 L688 66"/><text class="sl" x="659" y="58" text-anchor="middle">merge</text>
+        <path class="se" d="M860 66 L918 66"/><text class="sl" x="889" y="58" text-anchor="middle">verified</text>
+        <path class="se" d="M65 102 L65 148"/><text class="sl" x="57" y="130" text-anchor="end">unclear</text>
+        <path class="se" d="M125 150 L125 104"/><text class="sl" x="133" y="130">answered</text>
+        <path class="se" d="M199 66 L199 120 Q199 130 209 130 L305 130 Q315 130 315 140 L315 148"/><text class="sl" x="213" y="124">same ask</text>
+        <path class="se" d="M305 130 L535 130 Q545 130 545 140 L545 148"/><text class="sl" x="330" y="124">contradicts an open issue</text>
+
+        <g class="st"><rect class="sr" x="20" y="30" width="150" height="72" rx="12"/>
+          <text class="st-n" x="32" y="54">new</text>
+          <text class="st-m" x="32" y="76">no label yet</text>
+          <text class="st-m" x="32" y="93">a person wrote it</text></g>
+        <g class="st"><rect class="sr" x="230" y="30" width="170" height="72" rx="12"/>
+          <text class="st-n" x="242" y="54">ready to draft</text>
+          <g class="chip go"><rect x="242" y="62" width="64" height="18" rx="9"/><text x="274" y="75" text-anchor="middle">triaged</text></g>
+          <text class="st-m" x="242" y="96">set by Fullsend triage</text></g>
+        <g class="st"><rect class="sr" x="460" y="30" width="170" height="72" rx="12"/>
+          <text class="st-n" x="472" y="54">drafting</text>
+          <g class="chip"><rect x="472" y="62" width="70" height="18" rx="9"/><text x="507" y="75" text-anchor="middle">drafting</text></g>
+          <text class="st-m" x="472" y="96">assigned to the drafter</text></g>
+        <g class="st"><rect class="sr" x="690" y="30" width="170" height="72" rx="12"/>
+          <text class="st-n" x="702" y="54">specified</text>
+          <g class="chip"><rect x="702" y="62" width="76" height="18" rx="9"/><text x="740" y="75" text-anchor="middle">specified</text></g>
+          <text class="st-m" x="702" y="96">comment lists REQ links</text></g>
+        <g class="st"><rect class="sr" x="920" y="30" width="170" height="72" rx="12"/>
+          <text class="st-n" x="932" y="54">closed</text>
+          <text class="st-m" x="932" y="76">every ask verified</text>
+          <text class="st-m" x="932" y="93">on main by the reviewer</text></g>
+        <g class="st alt"><rect class="sr" x="20" y="150" width="150" height="72" rx="12"/>
+          <text class="st-n" x="32" y="174">needs info</text>
+          <g class="chip warn"><rect x="32" y="182" width="82" height="18" rx="9"/><text x="73" y="195" text-anchor="middle">needs-info</text></g>
+          <text class="st-m" x="32" y="215">up to 3 questions</text></g>
+        <g class="st alt"><rect class="sr" x="230" y="150" width="170" height="72" rx="12"/>
+          <text class="st-n" x="242" y="174">duplicate</text>
+          <g class="chip warn"><rect x="242" y="182" width="76" height="18" rx="9"/><text x="280" y="195" text-anchor="middle">duplicate</text></g>
+          <text class="st-m" x="242" y="215">triage closes it</text></g>
+        <g class="st alt"><rect class="sr" x="460" y="150" width="170" height="72" rx="12"/>
+          <text class="st-n" x="472" y="174">blocked</text>
+          <g class="chip warn"><rect x="472" y="182" width="62" height="18" rx="9"/><text x="503" y="195" text-anchor="middle">blocked</text></g>
+          <text class="st-m" x="472" y="215">a human decides which wins</text></g>
+      </svg>
+    </div>
+    <figcaption>Fullsend triage sets <code>triaged</code>, <code>needs-info</code>, <code>duplicate</code> and <code>blocked</code>, and never <code>ready-to-code</code>. The drafting agent sets <code>drafting</code>. The coordinator's post-script sets <code>specified</code> and closes the issue.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap sec" id="gate">
+  <h2>Which checks run on a PR</h2>
+  <p class="sec-intro">One CI job, the split gate, sorts every changed path into a class. The classes decide which profile runs, who must approve, and if the PR can merge by itself. Tick files to build a PR.</p>
+  <div class="gate">
+    <div class="gbox">
+      <div class="presets">
+        <button class="btn" type="button" data-p="spec">Spec PR</button>
+        <button class="btn" type="button" data-p="code">Code PR</button>
+        <button class="btn" type="button" data-p="proc">Code + workflow</button>
+        <button class="btn" type="button" data-p="mixed">Spec + code</button>
+      </div>
+      <ul class="flist">
+        <li><label><input type="checkbox" id="gf1" data-c="spec" checked><code>spec/requirements/REQ-API-00003.yaml</code><span class="cls cls-spec">Specification</span></label></li>
+        <li><label><input type="checkbox" id="gf2" data-c="spec" checked><code>spec/requirements/REQ-API-00002.yaml</code><span class="cls cls-spec">Specification</span></label></li>
+        <li><label><input type="checkbox" id="gf3" data-c="spec"><code>Vision.md</code><span class="cls cls-spec">Specification</span></label></li>
+        <li><label><input type="checkbox" id="gf4" data-c="impl"><code>src/health.py</code><span class="cls cls-impl">Implementation</span></label></li>
+        <li><label><input type="checkbox" id="gf5" data-c="impl"><code>tests/test_health.py</code><span class="cls cls-impl">Implementation</span></label></li>
+        <li><label><input type="checkbox" id="gf6" data-c="impl"><code>README.md</code><span class="cls cls-impl">Implementation</span></label></li>
+        <li><label><input type="checkbox" id="gf7" data-c="proc"><code>.github/workflows/ci.yaml</code><span class="cls cls-proc">Process</span></label></li>
+        <li><label><input type="checkbox" id="gf8" data-c="proc"><code>AGENTS.md</code><span class="cls cls-proc">Process</span></label></li>
+        <li><label><input type="checkbox" id="gf9" data-c="proc"><code>.fullsend/config.yaml</code><span class="cls cls-proc">Process</span></label></li>
+      </ul>
+      <p class="note">Specification: <code>Vision.md</code>, <code>Architecture.md</code>, <code>spec/**</code>. Process: <code>ci/**</code>, <code>.github/**</code>, <code>AGENTS.md</code>, <code>.agents/**</code>, <code>.fullsend/**</code> and other agent config. Implementation: everything else, also docs.</p>
+    </div>
+    <div class="gbox" id="gate-out" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="wrap sec" id="boxes">
+  <h2>Every box, one line</h2>
+  <p class="sec-intro">The same boxes as the map, grouped by where they run. "Gets" and "gives" name the data that moves in and out.</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Box</th><th>Who acts</th><th>Gets</th><th>Gives</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="4" style="color:var(--l-laptop-ink)">Your laptop</td></tr>
+        <tr><td>Drafting agent</td><td>you and an agent</td><td>the source issue text</td><td>EARS records as YAML files</td></tr>
+        <tr><td>Local clone</td><td>Git</td><td>the files the agent writes</td><td>a branch to push</td></tr>
+        <tr><td>Validator</td><td>script, offline</td><td>the <code>spec/</code> files and the base</td><td>errors, or none</td></tr>
+        <tr class="grp"><td colspan="4" style="color:var(--l-repo-ink)">GitHub repository</td></tr>
+        <tr><td>Spec PR</td><td>a human reviews and merges</td><td>spec files and the checklist</td><td>the approved spec on main</td></tr>
+        <tr><td>main</td><td>Git</td><td>merged PRs</td><td>the target spec, code and tests</td></tr>
+        <tr><td>Implementation PR</td><td>auto-merge</td><td>code and tests from the coder</td><td>a new main SHA</td></tr>
+        <tr class="grp"><td colspan="4" style="color:var(--l-issues-ink)">GitHub Issues</td></tr>
+        <tr><td>Source issue</td><td>a person writes it</td><td>an idea in prose</td><td>a hint for drafting; in B, labels show its stage</td></tr>
+        <tr><td>Managed issue</td><td>the post-script writes it</td><td>the checked plan</td><td>requirement IDs and labels</td></tr>
+        <tr><td>Status issue</td><td>a human creates it once</td><td>run reports</td><td>the URL Fullsend needs</td></tr>
+        <tr class="grp"><td colspan="4" style="color:var(--l-actions-ink)">GitHub Actions · plain CI</td></tr>
+        <tr><td>Spec PR checks</td><td>script</td><td>the PR diff</td><td>gate result and validator result</td></tr>
+        <tr><td>Main evidence</td><td>script</td><td>main at one SHA</td><td>the evidence report</td></tr>
+        <tr><td>Evidence report</td><td>an artifact, not committed</td><td>test results and <code>@req</code> tags</td><td>per ID: tests and results</td></tr>
+        <tr><td>Impl PR checks</td><td>script</td><td>the PR diff</td><td>full suite and a candidate report</td></tr>
+        <tr class="grp"><td colspan="4" style="color:var(--l-actions-ink)">GitHub Actions · through Fullsend</td></tr>
+        <tr><td>Fullsend triage · B3</td><td>AI agent, auto-code off</td><td>a new issue, open issues and PRs, the spec</td><td>one label and a comment</td></tr>
+        <tr><td>Conflict check · B4</td><td>AI agent</td><td>the spec PR, main, other open spec PRs</td><td>a comment for the human reviewer</td></tr>
+        <tr><td>Coordinator caller</td><td>a workflow in the repo</td><td><code>workflow_run: completed</code></td><td>one Fullsend run, one at a time</td></tr>
+        <tr><td>pre-script</td><td>script, read token</td><td>main, report, issues, runs, PRs</td><td>a snapshot with no credentials</td></tr>
+        <tr><td>Coordinator agent</td><td>AI agent in a sandbox</td><td>the snapshot</td><td>a plan as structured data</td></tr>
+        <tr><td>post-script</td><td>script, write token</td><td>the plan</td><td>issue, label and status writes; in B, the link comment on the source issue, at most 3 active issues, at most 5 REQ IDs each</td></tr>
+        <tr><td>Test author · B7</td><td>AI agent in a sandbox</td><td>issue scope, EARS text, repo</td><td>failing tests on the issue branch, then <code>ready-to-code</code></td></tr>
+        <tr><td>Fullsend coder</td><td>AI agent in a sandbox</td><td>issue scope, spec, report, repo; in B, the test author's branch</td><td>a commit; the runner opens the PR</td></tr>
+        <tr><td>Fullsend reviewer</td><td>AI agent</td><td>the PR and the EARS text</td><td>approve, or request changes</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer class="wrap">
+  Based on <code>docs/architecture/ProtoBotV2.md</code> at <code>6f4d713</code>, PR #331 on redhat-et/ProtoBot. V2 is a proposal. V1 stays the current contract. The reviewer trigger and the fix agent are stock Fullsend behavior, not V2 text. Version B adds B1 to B8 on top of the V2 text, and lists five open gaps, G1 to G5.
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+window.V2 = (function(){
+const LANES = [
+  {id:'laptop', y:8, h:118, name:['YOUR','LAPTOP'], desc:'drafting only'},
+  {id:'repo', y:134, h:118, name:['GITHUB','REPO'], desc:'spec + code'},
+  {id:'issues', y:260, h:118, name:['GITHUB','ISSUES'], desc:'coordination'},
+  {id:'actions', y:386, h:322, name:['GITHUB','ACTIONS'], desc:'CI + Fullsend'}
+];
+const PILL = {human:{t:'HUMAN',w:46}, agent:{t:'AI AGENT',w:58}, script:{t:'SCRIPT',w:50}, git:{t:'GITHUB',w:50}};
+const BOX = {
+  draft:{x:120,y:38,w:150,h:58,t:'Drafting agent',s:'you + an agent',pills:['human','agent']},
+  clone:{x:330,y:38,w:150,h:58,t:'Local clone',s:'Vision.md · spec/',store:true},
+  val:{x:540,y:38,w:150,h:58,t:'Validator',s:'checks, offline',pills:['script']},
+  specpr:{x:330,y:164,w:150,h:58,t:'Spec PR',s:'spec/ files only',store:true,gate:{t:'HUMAN MERGES',w:86,k:'human'}},
+  main:{x:540,y:164,w:150,h:58,t:'main',s:'spec + code',store:true},
+  implpr:{x:1114,y:164,w:150,h:58,t:'Implementation PR',s:'src/ + tests/',store:true,gate:{t:'AUTO-MERGE',w:72,k:'git'}},
+  source:{x:120,y:290,w:150,h:58,t:'Source issue #12',s:'a person writes it',store:true},
+  status:{x:726,y:290,w:150,h:58,t:'Status issue #1',s:'run reports',store:true},
+  managed:{x:936,y:290,w:150,h:58,t:'Managed issues',s:'scope + labels',store:true},
+  specchecks:{x:330,y:414,w:150,h:58,t:'Spec PR checks',s:'gate → validator',pills:['script'],tag:'CI'},
+  evidence:{x:540,y:414,w:150,h:58,t:'Main evidence',s:'full suite, one SHA',pills:['script'],tag:'CI'},
+  report:{x:540,y:522,w:150,h:58,t:'Evidence report',s:'artifact per SHA',store:true},
+  coord:{x:718,y:400,w:186,h:300,t:'Coordinator run',s:'one at a time',container:true,tag:'FULLSEND'},
+  pre:{x:730,y:452,w:162,h:58,t:'pre-script',s:'takes a snapshot',pills:['script']},
+  agent:{x:730,y:540,w:162,h:58,t:'Coordinator agent',s:'plans only',pills:['agent'],sandbox:true},
+  post:{x:730,y:628,w:162,h:58,t:'post-script',s:'checks, then writes',pills:['script']},
+  coder:{x:936,y:414,w:150,h:58,t:'Fullsend coder',s:'makes the tests pass',pills:['agent'],tag:'FULLSEND'},
+  implchecks:{x:1114,y:522,w:150,h:58,t:'Impl PR checks',s:'gate → full suite',pills:['script'],tag:'CI'},
+  reviewer:{x:1114,y:630,w:150,h:58,t:'Fullsend reviewer',s:'judges vs EARS text',pills:['agent'],tag:'FULLSEND'},
+  intake:{x:120,y:414,w:150,h:58,t:'Fullsend triage',s:'auto-code off',pills:['agent'],tag:'FULLSEND',nb:true},
+  conflict:{x:330,y:522,w:150,h:58,t:'Conflict check',s:'vs main + open PRs',pills:['agent'],tag:'FULLSEND',nb:true},
+  testauthor:{x:936,y:522,w:150,h:58,t:'Test author',s:'writes tests first',pills:['agent'],tag:'FULLSEND',nb:true}
+};
+const EDGE = {
+  E1:{p:[[195,290],[195,96]], f:'source', to:'draft', l:'issue text', lp:[205,198,'start','repo']},
+  E2:{p:[[270,67],[330,67]], f:'draft', to:'clone'},
+  E3:{p:[[480,67],[540,67]], f:'clone', to:'val'},
+  E4:{p:[[405,96],[405,164]], f:'clone', to:'specpr', l:'git push', lp:[413,154,'start','repo']},
+  E5:{p:[[405,222],[405,414]], f:'specpr', to:'specchecks', l:'PR checks', lp:[413,322,'start','issues']},
+  E6:{p:[[480,193],[540,193]], f:'specpr', to:'main', l:'merge', lp:[510,186,'middle','repo']},
+  E7:{p:[[615,222],[615,414]], f:'main', to:'evidence', l:'push to main', lp:[623,322,'start','issues']},
+  E8:{p:[[615,472],[615,522]], f:'evidence', to:'report'},
+  E9:{p:[[690,437],[700,437],[700,470],[730,470]], f:'evidence', to:'pre'},
+  E10:{p:[[690,551],[709,551],[709,494],[730,494]], f:'report', to:'pre'},
+  E11:{p:[[811,510],[811,540]], f:'pre', to:'agent'},
+  E12:{p:[[811,598],[811,628]], f:'agent', to:'post'},
+  E13:{p:[[892,657],[920,657],[920,319],[936,319]], f:'post', to:'managed', l:'writes', lp:[928,402,'start','actions']},
+  E14:{p:[[1011,348],[1011,414]], f:'managed', to:'coder', l:'ready-to-code', lp:[1019,404,'start','actions']},
+  E15:{p:[[1086,443],[1150,443],[1150,222]], f:'coder', to:'implpr', l:'opens PR', lp:[1158,322,'start','issues']},
+  E16:{p:[[1232,222],[1232,522]], f:'implpr', to:'implchecks', l:'checks', lp:[1224,500,'end','actions']},
+  E17:{p:[[1189,580],[1189,630]], f:'implchecks', to:'reviewer'},
+  E18:{p:[[1264,659],[1275,659],[1275,193],[1264,193]], f:'reviewer', to:'implpr', l:'review', lp:[1268,612,'end','actions']},
+  E19:{p:[[1114,193],[690,193]], f:'implpr', to:'main', l:'auto-merge', lp:[900,185,'middle','repo']},
+  E0:{p:[[195,348],[195,414]], f:'source', to:'intake', l:'new issue', lp:[203,401,'start','actions']},
+  E20:{p:[[330,207],[312,207],[312,497],[380,497],[380,522]], f:'specpr', to:'conflict', l:'conflicts?', lp:[318,491,'start','actions']},
+  E21:{p:[[1086,333],[1108,333],[1108,551],[1086,551]], f:'managed', to:'testauthor'},
+  E22:{p:[[1011,522],[1011,472]], f:'testauthor', to:'coder', l:'tests', lp:[1019,500,'start','actions']}
+};
+const PHASES = ['Specify','Measure and plan','Build','Close'];
+const W = {
+  laptop:['laptop','Your laptop'],
+  repo:['repo','GitHub repository'],
+  issues:['issues','GitHub Issues'],
+  ci:['actions','GitHub Actions · plain CI job'],
+  caller:['actions','GitHub Actions · workflow in the repo'],
+  host:['actions','GitHub Actions · Fullsend, on the host'],
+  sandbox:['actions','GitHub Actions · Fullsend, in a sandbox'],
+  fs:['actions','GitHub Actions · Fullsend']
+};
+const ok = '<span class="c-ok">✓</span>';
+const STEPS = [
+{ph:0, t:'A person writes a source issue', w:W.issues, who:['human'], trig:'a person has an idea',
+ body:'Someone describes what they want, in plain prose. In V2 this issue is only a hint. It is never the scope of any work. No bot starts to code from it. In B, Fullsend triage reads it first.',
+ card:{h:'GitHub issue', c:`<span class="c-key">#12</span>  Health check should say "healthy"
+<span class="c-dim">opened by a person · no labels</span>
+
+GET /health returns {"status": "ok"}.
+Our load balancer expects "healthy".
+Please change it.`},
+ focus:['source'], edges:[], seq:[{pulse:'source'},{pulse:'source',gap:.5}]},
+
+{ph:0, t:'Fullsend triage reads the new issue', w:W.fs, who:['agent'], trig:'issue opened or edited',
+ body:'Fullsend\'s built-in triage agent compares the issue with the open issues and PRs. One <code>AGENTS.md</code> section adds two rules: compare the issue with the spec on main, and stop it when it contradicts another open issue. It sets one label: <code>triaged</code>, <code>needs-info</code>, <code>duplicate</code> or <code>blocked</code>. With <code>TRIAGE_AUTO_CODE=off</code> it never sets <code>ready-to-code</code>, so it never starts a coder.',
+ b:'new', bn:'B3 · triage is back on, with auto-code off. Without it, nothing reads a new issue until someone drafts it. Unclear asks then waste a drafting session, two issues with the same ask get drafted twice, and two contradicting issues meet only at their spec PRs.',
+ card:{h:'Triage result on #12', sk:true, c:`<span class="c-dim">.fullsend/harness/triage.yaml</span>
+base: fullsend-ai/agents v0.45.0 triage
+TRIAGE_AUTO_CODE: <span class="c-del">"on"</span> → <span class="c-add">"off"</span>
+
+<span class="c-dim">AGENTS.md · triage section</span>
+- Read spec/requirements/ on main. If the
+  ask changes an active requirement, name
+  it: the draft must retire it.
+- If the ask contradicts another open
+  issue, use blocked and link that issue.
+  A human decides which ask wins.
+
+<b>triage</b> · issue #12
+${ok} no open issue asks the same
+${ok} no open issue contradicts it
+${ok} touches REQ-API-00002 ("ok"):
+   the ask replaces it
+${ok} clear enough to draft
+label    <span class="lbl lbl-go">triaged</span>
+comment  "Touches REQ-API-00002. The
+         draft must retire it."
+
+<span class="c-dim"># unclear: needs-info and questions.
+# same ask: duplicate, closed by triage.
+# contradicts an open issue: blocked.</span>`},
+ focus:['source','intake','main','specpr'], edges:['E0'], seq:[{e:'E0', l:'#12 opened'},{fly:['main','intake'], l:'spec on main'},{fly:['specpr','intake'], l:'open spec PRs', par:true},{e:'E0', l:'triaged', rev:true}]},
+
+{ph:0, t:'You and the drafting agent turn it into EARS', w:W.laptop, who:['human','agent'], trig:'you start a drafting session',
+ body:'You work with the drafting agent in your own harness, on your clone. First the agent claims the issue, so nobody drafts it twice. Then it asks questions until each ask is a complete EARS statement. It writes no code.',
+ b:'changed', bn:'B2 · the agent takes only a <code>triaged</code> issue. It assigns the issue to you and swaps <code>triaged</code> for <code>drafting</code>. If someone already drafts it, the agent stops.',
+ card:{h:'Drafting session', c:`<span class="c-dim">claim #12</span>
+${ok} label triaged, no assignee
+${ok} no open spec PR links #12
+→ assign @you, label <span class="lbl">drafting</span>
+
+<span class="c-key">agent</span> Who calls /health? Must they log in?
+<span class="c-key">you</span>   No login. The load balancer calls it.
+<span class="c-key">agent</span> Candidate, event-driven:
+      When an unauthenticated client sends
+      GET /health, the service shall return
+      HTTP 200 with a JSON body whose status
+      field is "healthy".
+<span class="c-key">agent</span> This replaces REQ-API-00002. Its text
+      is frozen, so I add a new ID and
+      retire the old record.
+<span class="c-key">you</span>   Approved.`},
+ focus:['source','draft'], edges:['E1'], seq:[{e:'E1', l:'drafting', rev:true},{e:'E1', l:'#12 text'}]},
+
+{ph:0, t:'The agent writes plain files, and the validator checks them', w:W.laptop, who:['agent','script'], trig:'you approve the wording',
+ body:'Each requirement is one YAML file. Its text can never change, so new wording gets a new ID and the old record is retired. The validator is the same tool that CI runs, and it needs no network.',
+ b:'changed', bn:'B5 · each record names its source issue in <code>sources</code>. It is metadata, so it is not part of the obligation, and it can change without a new ID.',
+ card:{h:'Files in your clone', c:`<span class="c-dim">spec/requirements/</span>REQ-API-00003.yaml <span class="c-ok">new</span>
+id: REQ-API-00003
+type: event-driven
+text: &gt;-
+  When an unauthenticated client sends
+  GET /health, the service shall return
+  HTTP 200 with a JSON body whose status
+  field is "healthy".
+applies_to:
+  interfaces: [health-api]
+  scopes: [api]
+relationships:
+  - {type: supersedes, target: REQ-API-00002}
+status: active
+sources: ["#12"]   <span class="c-dim"># B5, metadata</span>
+
+<span class="c-dim">spec/requirements/</span>REQ-API-00002.yaml <span class="c-hl">changed</span>
+status: <span class="c-del">active</span> → <span class="c-add">retired</span>  <span class="c-dim"># text unchanged</span>
+
+<span class="c-dim">validator, base main:</span> <span class="c-ok">0 errors</span>`},
+ focus:['draft','clone','val'], edges:['E2','E3'], seq:[{e:'E2', l:'2 files'},{e:'E3', l:'check'},{e:'E3', l:'0 errors', rev:true}]},
+
+{ph:0, t:'The agent opens a spec PR', w:W.repo, who:['agent'], trig:'git push',
+ body:'The PR holds only spec files. Its description maps every ask in the source issue to a requirement ID, or to an exclusion that a human approved. It links the source issue, but it never says "Closes".',
+ card:{h:'Spec PR on GitHub', c:`<span class="c-key">PR #56</span>  spec: health check says "healthy"
+<span class="c-dim">spec/health-healthy → main</span>
+<span class="c-dim">changed</span> spec/requirements/REQ-API-00002.yaml
+        spec/requirements/REQ-API-00003.yaml
+
+<b>Intent</b>  the load balancer needs "healthy"
+<b>Source</b>  #12  <span class="c-dim">(a link, never "Closes #12")</span>
+
+<b>Source-ask checklist</b>
+- [x] report "healthy"  → REQ-API-00003`},
+ focus:['clone','specpr'], edges:['E4'], seq:[{e:'E4', l:'branch + PR'}]},
+
+{ph:0, t:'Spec PR checks: the split gate, then the validator', w:W.ci, who:['script'], trig:'the PR opens or gets a push',
+ body:'The split gate sorts every changed path into a class. A PR with spec files and code files fails at once. A spec-only PR runs the specification profile, which is mostly the validator.',
+ b:'changed', bn:'B5 · the validator allows <code>sources</code>. It cannot check that #12 exists, because it reads no network.',
+ card:{h:'Check output', c:`<b>split gate</b>
+  REQ-API-00002.yaml   Specification
+  REQ-API-00003.yaml   Specification
+  ${ok} no Implementation path
+  → profile: <span class="c-hl">specification</span>
+
+<b>validator</b>
+  ${ok} schema and required fields
+  ${ok} exactly one "shall"
+  ${ok} REQ-API-00002 text same as on main
+  ${ok} new ID, supersedes, old one retired
+  ${ok} health-api resolves
+  ${ok} sources: an allowed field
+  <span class="c-dim">– product test suite: optional, skipped</span>`},
+ focus:['specpr','specchecks'], edges:['E5'], seq:[{e:'E5', l:'PR diff'},{e:'E5', l:'pass', rev:true}]},
+
+{ph:0, t:'A conflict check compares the PR with main and the other spec PRs', w:W.fs, who:['agent'], trig:'the PR opens or gets a push, and each time main moves',
+ body:'An agent reads the new requirements next to the spec on main and the other open spec PRs. It posts duplicates and contradictions as a comment for the human reviewer. It only reports, so the human still decides.',
+ b:'new', bn:'B4 · a new step, next to the spec PR checks. A change marked with <code>supersedes</code> is "replaced on purpose", never a conflict. The real job is to find the other requirements that still assume the old behavior.',
+ card:{h:'Comment on PR #56', sk:true, c:`<b>conflict check</b> · PR #56 vs main 9f8e7d6
+also read: open spec PR #58
+
+<b>replaced on purpose</b>
+${ok} REQ-API-00002 → REQ-API-00003
+   supersedes, old one retired
+<b>still active, and contradicts</b>
+<span class="c-bad">!</span> PR #58 adds REQ-API-00007:
+   GET /health returns status "up"
+<b>duplicate</b>
+   none
+→ reviewer: settle #56 and #58 first
+
+<span class="c-dim">── same check, your native → web case ──</span>
+<b>replaced on purpose</b>
+${ok} REQ-ARCH-00001 "native app"
+   → REQ-ARCH-00009 "web app"
+<b>still active, and contradicts</b>
+<span class="c-bad">!</span> REQ-DIST-00002 "install from the
+   App Store" is not retired
+<span class="c-bad">!</span> Architecture.md still says "native"
+
+<span class="c-dim"># a report only. It blocks nothing.</span>`},
+ focus:['specpr','conflict','main'], edges:['E20'], seq:[{e:'E20', l:'PR #56'},{fly:['main','conflict'], l:'spec on main', par:true},{e:'E20', l:'1 conflict', rev:true}]},
+
+{ph:0, t:'A human reviews and merges. The merge is the approval.', w:W.repo, who:['human'], trig:'a maintainer clicks merge',
+ body:'This is the one human gate in the loop. An agent can review a spec PR, but it can never approve one. After the merge, the new requirement is in force, even with no code yet.',
+ card:{h:'main', c:`PR #56 merged by a maintainer
+main  9f8e7d6 → <span class="c-hl">a1b2c3d</span>
+
+REQ-API-00003  active, in force, no code yet
+REQ-API-00002  retired, stays in history
+
+conflict with PR #58: settled first
+
+<span class="c-dim"># no approval state is stored anywhere.
+# The merge itself is the approval.</span>`},
+ focus:['specpr','main'], edges:['E6'], seq:[{pulse:'specpr'},{e:'E6', l:'merge'}]},
+
+{ph:1, t:'main runs the full suite and writes the evidence report', w:W.ci, who:['script'], trig:'push to main',
+ body:'Every push to main runs all tests at that exact SHA. A script reads the @req tags on the tests and writes one row for each active requirement. The report is a CI artifact. Nobody commits it.',
+ card:{h:'Evidence report · CI artifact', c:`<b>evidence report</b> · main @ a1b2c3d · complete
+<span class="c-dim">ID             status   tests  result</span>
+REQ-API-00001  active   2      <span class="c-ok">pass</span>
+REQ-API-00003  active   0      <span class="c-bad">untested gap</span>
+REQ-API-00002  retired  1      <span class="c-dim">pass, history only</span>
+
+<span class="c-dim"># the old test still says @req:REQ-API-00002.
+# It runs, but it counts for no active ID.</span>`},
+ focus:['main','evidence','report'], edges:['E7','E8'], seq:[{e:'E7', l:'a1b2c3d'},{e:'E8', l:'report'}]},
+
+{ph:1, t:'The end of the evidence run wakes the coordinator', w:W.caller, who:['git'], trig:'workflow_run: completed',
+ body:'A small workflow in the repository starts on that event, also when tests failed. It allows one coordinator run at a time, and a newer waiting run replaces an older one. It calls the Fullsend reusable workflow with one fixed entry.',
+ card:{h:'Caller workflow', sk:true, c:`on:
+  workflow_run:
+    workflows: [main evidence]
+    types: [completed]
+  workflow_dispatch:   <span class="c-dim"># manual recovery</span>
+concurrency:
+  group: protobot-coordinator
+  cancel-in-progress: false
+uses: fullsend-ai/fullsend/.github/
+  workflows/reusable-dispatch.yml@3454a2e
+  <span class="c-dim"># v0.45.0, pinned</span>
+matrix:
+  agent: protobot-coordinator
+  role: retro
+  event_payload: {issue: 1}  <span class="c-dim"># status issue</span>`},
+ focus:['evidence','coord','pre'], edges:['E9'], seq:[{e:'E9', l:'workflow_run'}]},
+
+{ph:1, t:'pre-script: check the SHAs, then take a snapshot', w:W.host, who:['script'], trig:'the Fullsend run starts',
+ body:'The pre-script runs on the host with a read-only token. It checks that the code, the checkout and the latest main are the same SHA. Then it copies everything the agent needs into a folder with no credentials.',
+ card:{h:'Snapshot for the sandbox', sk:true, c:`<b>pre-script</b> · host · read token
+${ok} caller SHA = checkout = latest main
+   = a1b2c3d
+${ok} evidence run: right workflow, main,
+   push event, SHA a1b2c3d
+${ok} report by artifact ID, complete
+
+snapshot/   <span class="c-dim"># no credentials inside</span>
+  spec/          requirements, interfaces
+  evidence.json  the report
+  issues.json    managed issues, labels
+  runs.json      live Fullsend runs
+  prs.json       open PRs and their links`},
+ focus:['pre','report','main','managed','coord'], edges:['E10'], seq:[{fly:['main','pre'], l:'main SHA'},{fly:['managed','pre'], l:'issues, runs, PRs', par:true},{e:'E10', l:'report', par:true}]},
+
+{ph:1, t:'The coordinator agent plans from the snapshot only', w:W.sandbox, who:['agent'], trig:'the snapshot is ready',
+ body:'The agent runs in a sandbox with access to the model and nothing else. It compares the spec with the evidence. It proposes issues to create, split, admit or close, but it cannot change anything itself.',
+ card:{h:'Plan · structured output', sk:true, c:`{
+  "create": [{
+    "intent": "Health check says healthy",
+    "requirements": ["REQ-API-00003"],
+    "depends_on": [],
+    "evidence": {"main": "a1b2c3d",
+                 "spec_pr": 56}
+  }],
+  "admit": ["create[0]"],
+  "close": [],
+  "unassigned": []
+}
+<span class="c-dim">runtime pi · gemini-3.8-flash on Vertex AI</span>`},
+ focus:['agent','coord'], edges:['E11'], seq:[{e:'E11', l:''},{pulse:'agent'},{pulse:'agent',gap:.4}]},
+
+{ph:1, t:'post-script: check the plan, then write the issue', w:W.host, who:['script'], trig:'the agent is done and the sandbox is gone',
+ body:'The post-script gets a write token and checks the plan. A bad plan means no change at all. A good plan becomes a managed issue whose scope is a list of requirement IDs. In B, the post-script also writes on the source issue.',
+ b:'changed', bn:'B1, B2 · one comment on #12 lists the REQ IDs with links, and the label becomes <code>specified</code>. The comment is a pointer. The text stays in Git. The post-script builds it from the <code>sources</code> field of each merged requirement (B5), not from the agent\'s plan, and checks that #12 exists. B8 · a plan that puts more than 5 REQ IDs in one issue is rejected.',
+ card:{h:'Managed issue #101 and source #12', c:`<b>post-script</b> · host · write token
+${ok} schema is valid
+${ok} REQ-API-00003 exists and is active
+${ok} no other issue holds REQ-API-00003
+${ok} 1 REQ ID in the issue, limit 5
+${ok} main is still a1b2c3d
+${ok} sources: #12 exists and is open
+
+<span class="c-key">#101</span> Health check says healthy <span class="lbl">queued</span>
+<b>Intent</b>        Health check says "healthy"
+<b>Requirements</b>  REQ-API-00003
+<b>Dependencies</b>  none
+<b>Evidence</b>      main a1b2c3d · spec PR #56
+
+<span class="c-key">#12</span> <span class="lbl">drafting</span> → <span class="lbl">specified</span>
+comment "Specified in PR #56:
+  REQ-API-00003 → spec/requirements/
+    REQ-API-00003.yaml @ a1b2c3d
+  Work: #101"
+
+<span class="c-dim"># a run report also goes to status issue #1</span>`},
+ focus:['agent','post','managed','status','source','coord'], edges:['E12','E13'], seq:[{e:'E12', l:''},{e:'E13', l:'#101'},{fly:['post','status'], l:'run report', par:true},{fly:['post','source'], l:'REQ links'}]},
+
+{ph:1, t:'Admission: assignment-active first, then ready-for-tests', w:W.issues, who:['script'], trig:'the plan says admit #101',
+ body:'Before any agent starts, the post-script checks three things: the dependencies are done, no other live issue holds the same requirement ID, and a slot is free. Then it adds two labels. It uses an App token, because a label set with the workflow\'s own token does not start other workflows.',
+ b:'changed', bn:'B6 · at most 3 issues are active at once. The rest stay <code>queued</code> until a slot frees up. B7 · the second label is <code>ready-for-tests</code>, so the test author starts before the coder.',
+ anim:'labels',
+ card:{h:'Labels on #101', c:`<b>admission</b>
+${ok} dependencies done (none)
+${ok} REQ-API-00003 is held by no other
+   assignment-active issue
+${ok} no live run and no open PR for it
+${ok} active issues: 2 of 3, a slot is free
+
+1. add <span class="lbl">assignment-active</span>
+   <span class="c-dim">holds REQ-API-00003 for this issue</span>
+2. add <span class="lbl lbl-go">ready-for-tests</span>
+   <span class="c-dim">with an App token, not GITHUB_TOKEN</span>`},
+ focus:['post','managed','coord'], edges:['E13'], seq:[{e:'E13', l:'labels'},{pulse:'managed',gap:.3}]},
+
+{ph:2, t:'A test author writes failing tests first', w:W.sandbox, who:['agent'], trig:'label ready-for-tests added',
+ body:'A second Fullsend agent reads the EARS text and the current code. It writes the tests for REQ-API-00003, and they fail on today\'s code. It pushes them to the issue\'s branch and then sets <code>ready-to-code</code>.',
+ b:'new', bn:'B7 · a new step. The agent that writes the tests is not the agent that writes the code. Open point: this is a custom agent with <code>role: coder</code>, and nobody has built it yet.',
+ card:{h:'Test author run', sk:true, c:`<b>test author</b> · issue #101
+reads  the text of REQ-API-00003,
+       src/, tests/
+writes tests/test_health.py
+<span class="c-del">-  # @req:REQ-API-00002</span>
+<span class="c-add">+  # @req:REQ-API-00003</span>
+   def test_health_without_login():
+<span class="c-del">-      assert body["status"] == "ok"</span>
+<span class="c-add">+      assert body["status"] == "healthy"</span>
+
+run    1 failed  <span class="c-dim"># expected: code says "ok"</span>
+push   branch agent/101-health
+label  <span class="lbl lbl-go">ready-to-code</span> on #101`},
+ focus:['managed','testauthor','coder'], edges:['E21','E22'], seq:[{e:'E21', l:'ready-for-tests'},{pulse:'testauthor'},{e:'E22', l:'tests'}]},
+
+{ph:2, t:'The ready-to-code label starts a Fullsend coder', w:W.sandbox, who:['agent'], trig:'the test author sets ready-to-code',
+ body:'Fullsend\'s runner first checks that the issue is admitted. The issue gives the scope, and the spec on main gives the behavior. In B, the coder starts from the test author\'s branch. If two issues hold different IDs, two coders run at the same time, up to the cap of 3.',
+ b:'changed', bn:'B7 · the coder starts from the test author\'s branch, not from main. The stock code agent makes a fresh branch from main, and its post-script deletes an old <code>agent/101-*</code> branch that has no open PR. So B7 needs a derived code agent.',
+ card:{h:'Coder run', c:`<b>Fullsend code agent</b> · issue #101
+preflight ${ok} #101 has assignment-active
+          ${ok} scope is REQ-API-00003
+          ${ok} tests on agent/101-health
+          ${ok} upstream guards: input,
+            open PR, sub-issue
+
+<b>reads</b>
+  scope     REQ-API-00003   <span class="c-dim">from #101</span>
+  behavior  its EARS text    <span class="c-dim">from spec/</span>
+  gaps      evidence @ a1b2c3d
+  repo      src/  tests/  AGENTS.md
+  tests     1 failing   <span class="c-dim">from the test author</span>
+
+<span class="c-dim"># a manual /fs-code passes the same preflight</span>`},
+ focus:['managed','coder','testauthor'], edges:['E14','E22'], seq:[{e:'E14', l:'ready-to-code'}]},
+
+{ph:2, t:'The coder writes the code, and a PR opens', w:W.repo, who:['agent'], trig:'the coder commits',
+ body:'The coder changes the code until the test author\'s tests pass. It commits inside its sandbox. The Fullsend runner pushes the branch and opens the PR, because the coder cannot push or merge.',
+ b:'changed', bn:'B7 · the coder leaves the tests alone, and a changed test needs the reviewer\'s yes. B8 · if the issue is too big, the coder stops and comments "too big". The next coordinator run marks it <code>needs-replan</code> and splits it.',
+ card:{h:'PR #57 · commits', c:`<span class="c-key">PR #57</span>  fix: health check says "healthy"
+<span class="c-dim">body: Refs #101   (never "Closes")</span>
+
+<span class="c-dim">commit 1 · test author</span>
+tests/test_health.py
+  @req:REQ-API-00002 → REQ-API-00003
+  asserts "healthy"   <span class="c-bad">fails</span>
+
+<span class="c-dim">commit 2 · coder</span>
+src/health.py
+<span class="c-del">-    return {"status": "ok"}</span>
+<span class="c-add">+    return {"status": "healthy"}</span>
+tests/   <span class="c-dim">not touched by the coder</span>`},
+ focus:['coder','implpr'], edges:['E15'], seq:[{e:'E15', l:'PR #57'}]},
+
+{ph:2, t:'Impl PR checks: the split gate, then the full suite', w:W.ci, who:['script'], trig:'the PR opens or gets a push',
+ body:'No spec path is in the diff, so the gate picks the implementation profile. It runs every test and writes an evidence report for this candidate. A tag with an unknown requirement ID fails the check.',
+ card:{h:'Check output', c:`<b>split gate</b>
+  src/health.py          Implementation
+  tests/test_health.py   Implementation
+  → profile: <span class="c-hl">implementation</span>
+
+<b>full suite</b>  3 passed · 0 failed
+<b>candidate evidence</b>
+  REQ-API-00001   2 tests   <span class="c-ok">pass</span>
+  REQ-API-00003   1 test    <span class="c-ok">pass</span>
+${ok} every @req tag names a known ID`},
+ focus:['implpr','implchecks'], edges:['E16'], seq:[{e:'E16', l:'PR diff'},{e:'E16', l:'pass', rev:true}]},
+
+{ph:2, t:'The Fullsend reviewer judges code and tests against the EARS text', w:W.fs, who:['agent'], trig:'a bot PR opens or gets a push',
+ body:'The reviewer starts from the requirement text, not from the tests. It checks that the tests really test what the text says, and that the code meets every active requirement. Tests are not frozen in V2, so this review is what keeps them honest.',
+ b:'changed', bn:'B7 · the reviewer also checks that the coder did not change the test author\'s tests. A changed test needs its explicit yes.',
+ card:{h:'Review on PR #57', c:`<b>Fullsend reviewer</b> · PR #57 · <span class="c-ok">APPROVED</span>
+from the text of REQ-API-00003:
+${ok} the test calls GET /health, no login
+${ok} it checks HTTP 200 and "healthy"
+${ok} the code meets every active ID
+${ok} no spec file changed
+${ok} the coder changed no test (B7)
+
+<span class="c-dim"># on CHANGES_REQUESTED, Fullsend's fix agent
+# can push a fix. That loop is stock
+# Fullsend. V2 does not describe it.</span>`},
+ focus:['implchecks','reviewer','implpr'], edges:['E17','E18'], seq:[{e:'E17', l:'PR + report'},{e:'E18', l:'approved'}]},
+
+{ph:2, t:'Auto-merge', w:W.repo, who:['git'], trig:'checks are green and the review approves',
+ body:'A PR that touches no spec path and no process path merges by itself. The merge message says "Refs", never "Closes", so the merge closes no issue. Only the coordinator closes issues.',
+ card:{h:'Merge', c:`<b>auto-merge</b>
+${ok} aggregate gate green (the one
+   required check)
+${ok} reviewer approved
+${ok} no Specification path, no Process path
+→ squash merge · main a1b2c3d → <span class="c-hl">d4e5f6a</span>
+
+message  fix: health check says "healthy"
+         Refs #101
+<span class="c-dim"># auto-close for linked PRs is off in the
+# repo settings. A checker rejects "Closes".</span>`},
+ focus:['implpr','main'], edges:['E19'], seq:[{e:'E19', l:'squash merge'}]},
+
+{ph:3, t:'main evidence runs again, and so does the coordinator', w:W.ci, who:['script','git'], trig:'push to main',
+ body:'The same loop starts again. This time the report shows that REQ-API-00003 has a passing test. Every merge to main wakes the coordinator again.',
+ card:{h:'Evidence report · main @ d4e5f6a', c:`<b>evidence report</b> · main @ d4e5f6a · complete
+<span class="c-dim">ID             status   tests  result</span>
+REQ-API-00001  active   2      <span class="c-ok">pass</span>
+REQ-API-00003  active   1      <span class="c-ok">pass</span>
+REQ-API-00002  retired  0      <span class="c-dim">–</span>
+
+→ workflow_run → coordinator run starts`},
+ focus:['main','evidence','report','pre','coord'], edges:['E7','E8','E9'], seq:[{e:'E7', l:'d4e5f6a'},{e:'E8', l:'report'},{e:'E9', l:'workflow_run'}]},
+
+{ph:3, t:'The coordinator closes the issues, only from main evidence', w:W.issues, who:['script'], trig:'the plan says close #101',
+ body:'The post-script checks again that main has not moved. It closes #101 with a comment that names the SHA and the evidence. The source issue closes when the reviewer has verified every ask in its checklist on main.',
+ b:'changed', bn:'B1, B2 · the link comment on #12 gets the final SHA, and the label <code>specified</code> comes off.',
+ card:{h:'Closure', c:`<b>post-script</b> · main is still d4e5f6a ${ok}
+
+close <span class="c-key">#101</span>
+  "Closed at d4e5f6a. REQ-API-00003:
+   1 test, pass. Reviewer approved #57."
+remove <span class="lbl">assignment-active</span>
+
+close <span class="c-key">#12</span>  <span class="c-dim">(source issue)</span>
+  every ask verified on main:
+  report "healthy" → REQ-API-00003 ${ok}
+  remove <span class="lbl">specified</span>, add "Done at
+  d4e5f6a" to the link comment
+
+<span class="c-dim"># the next merge starts the loop again</span>`},
+ focus:['post','managed','source','coord'], edges:['E13'], seq:[{e:'E13', l:'close #101'},{fly:['post','source'], l:'close #12'}]}
+];
+return {LANES, PILL, BOX, EDGE, PHASES, STEPS};
+})();
+</script>
+
+<script>
+(function(){
+'use strict';
+const {LANES, PILL, BOX, EDGE, PHASES, STEPS} = window.V2;
+const NS = 'http://www.w3.org/2000/svg';
+const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const GS = window.gsap || null;
+const ANIM = !!GS && !RM;
+const N = STEPS.length;
+const HOLD = 6000;
+
+function el(tag, attrs, parent){ const e = document.createElementNS(NS, tag); if(attrs) for(const k in attrs) e.setAttribute(k, attrs[k]); if(parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, s, cls, extra){ const t = el('text', Object.assign({x:x, y:y, class:cls||''}, extra||{}), parent); t.textContent = s; return t; }
+function rounded(pts, r){
+  let d = 'M' + pts[0][0] + ',' + pts[0][1];
+  for(let i = 1; i < pts.length - 1; i++){
+    const a = pts[i-1], b = pts[i], c = pts[i+1];
+    const d1 = Math.hypot(b[0]-a[0], b[1]-a[1]), d2 = Math.hypot(c[0]-b[0], c[1]-b[1]);
+    const rr = Math.min(r, d1/2, d2/2);
+    const p1 = [b[0] + (a[0]-b[0])/d1*rr, b[1] + (a[1]-b[1])/d1*rr];
+    const p2 = [b[0] + (c[0]-b[0])/d2*rr, b[1] + (c[1]-b[1])/d2*rr];
+    d += ' L' + p1[0] + ',' + p1[1] + ' Q' + b[0] + ',' + b[1] + ' ' + p2[0] + ',' + p2[1];
+  }
+  const z = pts[pts.length-1];
+  return d + ' L' + z[0] + ',' + z[1];
+}
+
+/* ---------- draw the map ---------- */
+const svg = document.getElementById('map');
+const defs = el('defs', {}, svg);
+[['arr','mk'],['arrHot','mk-hot']].forEach(function(m){
+  const mk = el('marker', {id:m[0], viewBox:'0 0 10 10', refX:'9', refY:'5', markerWidth:'9', markerHeight:'9', markerUnits:'userSpaceOnUse', orient:'auto'}, defs);
+  el('path', {d:'M0 0 L10 5 L0 10 Z', class:m[1]}, mk);
+});
+const gL = el('g', {}, svg), gE = el('g', {}, svg), gB = el('g', {}, svg), gLab = el('g', {}, svg), gP = el('g', {}, svg);
+
+LANES.forEach(function(L){
+  const g = el('g', {class:'lane lane-' + L.id}, gL);
+  el('rect', {class:'lane-bg', x:4, y:L.y, width:1280, height:L.h, rx:12}, g);
+  el('line', {class:'lane-div', x1:100, y1:L.y+12, x2:100, y2:L.y+L.h-12}, g);
+  txt(g, 16, L.y+30, L.name[0], 'lane-name');
+  txt(g, 16, L.y+47, L.name[1], 'lane-name');
+  txt(g, 16, L.y+66, L.desc, 'lane-desc');
+});
+txt(gL, 740, 54, 'No .protobot/ folder in V2.', 'note-h');
+txt(gL, 740, 74, 'The spec is plain files in the repository:', 'note-t');
+txt(gL, 740, 94, 'Vision.md · Architecture.md · spec/', 'note-m');
+
+function drawPill(parent, x, y, kind, label, w){
+  const g = el('g', {class:'spill sp-' + kind}, parent);
+  el('rect', {x:x, y:y, width:w, height:15, rx:7.5}, g);
+  txt(g, x + w/2, y + 11, label, '', {'text-anchor':'middle'});
+  return w;
+}
+/* legend: in B it is HTML below the map, to free the left of the Actions lane */
+(function(){
+  return;
+  const g = el('g', {}, gL), x = 122;
+  txt(g, x, 512, 'HOW TO READ THE MAP', 'lg-h');
+  el('rect', {x:x, y:527, width:28, height:16, rx:4, class:'lg-run'}, g); txt(g, x+38, 539, 'runs: a person, an agent or a script', 'lg-t');
+  el('rect', {x:x, y:551, width:28, height:16, rx:4, class:'lg-store'}, g); txt(g, x+38, 563, 'holds data: a file, PR, issue or artifact', 'lg-t');
+  let px = x;
+  ['human','agent','script','git'].forEach(function(k){ px += drawPill(g, px, 576, k, PILL[k].t, PILL[k].w) + 5; });
+  txt(g, px + 4, 588, 'who acts', 'lg-t');
+  txt(g, x, 612, 'CI', 'lg-h'); txt(g, x+22, 612, '= a plain Actions job', 'lg-t');
+  txt(g, x+168, 612, 'FULLSEND', 'lg-h'); txt(g, x+232, 612, '= runs through Fullsend', 'lg-t');
+  const pk = el('g', {class:'pk', transform:'translate(' + (x+34) + ',634)'}, g);
+  el('rect', {x:-34, y:-9, width:68, height:18, rx:9}, pk); txt(pk, 0, 4, 'data', '', {'text-anchor':'middle'});
+  txt(g, x+80, 638, 'the data that moves in this step', 'lg-t');
+  el('path', {d:'M' + x + ' 660 L' + (x+68) + ' 660', class:'lg-hot'}, g);
+  txt(g, x+80, 664, 'the path it takes', 'lg-t');
+})();
+
+const boxEls = {}, rings = {};
+function drawBox(id, b){
+  const g = el('g', {class:'bx' + (b.store ? ' store' : '') + (b.container ? ' container' : '')}, gB);
+  if(b.sandbox){
+    el('rect', {class:'sbx', x:b.x-6, y:b.y-10, width:b.w+12, height:b.h+18, rx:12}, g);
+    txt(g, b.x+b.w+4, b.y-13, 'SANDBOX', 'sbt', {'text-anchor':'end'});
+  }
+  el('rect', {class:'frame', x:b.x, y:b.y, width:b.w, height:b.h, rx:b.container ? 14 : 9}, g);
+  if(b.container){
+    txt(g, b.x+14, b.y+22, b.t, 't');
+    txt(g, b.x+14, b.y+38, b.s, 's');
+    if(b.tag) txt(g, b.x+b.w-12, b.y+20, b.tag, 'tag', {'text-anchor':'end'});
+  } else {
+    const top = (b.pills && b.pills.length) || b.gate;
+    let px = b.x + 10;
+    (b.pills || []).forEach(function(p){ px += drawPill(g, px, b.y+9, p, PILL[p].t, PILL[p].w) + 5; });
+    if(b.gate) drawPill(g, px, b.y+9, b.gate.k, b.gate.t, b.gate.w);
+    if(b.tag) txt(g, b.x+b.w-10, b.y+20, b.tag, 'tag', {'text-anchor':'end'});
+    if(top){ txt(g, b.x+10, b.y+40, b.t, 't'); txt(g, b.x+10, b.y+53, b.s, 's'); }
+    else { txt(g, b.x+12, b.y+26, b.t, 't'); txt(g, b.x+12, b.y+43, b.s, 's'); }
+  }
+  rings[id] = el('rect', {class:'ring', x:b.x-4, y:b.y-4, width:b.w+8, height:b.h+8, rx:12, 'stroke-width':3}, g);
+  if(b.nb){
+    el('circle', {class:'nb', cx:b.x+b.w-2, cy:b.y+2, r:9}, g);
+    txt(g, b.x+b.w-2, b.y+5.5, 'B', 'nbt', {'text-anchor':'middle'});
+  }
+  boxEls[id] = g;
+}
+drawBox('coord', BOX.coord);
+Object.keys(BOX).forEach(function(id){ if(id !== 'coord') drawBox(id, BOX[id]); });
+
+const edgeEls = {}, labelEls = {};
+Object.keys(EDGE).forEach(function(k){
+  const E = EDGE[k];
+  edgeEls[k] = el('path', {class:'edge', d:rounded(E.p, 10)}, gE);
+  if(E.l){ labelEls[k] = txt(gLab, E.lp[0], E.lp[1], E.l, 'elabel lb-' + E.lp[3], {'text-anchor':E.lp[2]}); }
+});
+
+function center(id){ const b = BOX[id]; return {x:b.x + b.w/2, y:b.y + b.h/2}; }
+
+/* ---------- timeline buttons ---------- */
+const tlBox = document.getElementById('timeline');
+const stepBtns = [];
+PHASES.forEach(function(name, pi){
+  const ph = document.createElement('div'); ph.className = 'ph';
+  const nm = document.createElement('div'); nm.className = 'ph-name'; nm.textContent = (pi+1) + ' · ' + name; ph.appendChild(nm);
+  const row = document.createElement('div'); row.className = 'ph-steps'; ph.appendChild(row);
+  STEPS.forEach(function(s, i){
+    if(s.ph !== pi) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sb' + (s.b ? ' isb' : ''); b.textContent = String(i+1);
+    b.setAttribute('aria-label', 'Step ' + (i+1) + ': ' + s.t);
+    b.title = s.t;
+    const pr = document.createElement('span'); pr.className = 'prog'; b.appendChild(pr);
+    b.addEventListener('click', function(){ started = true; setPlaying(false); setStep(i); });
+    row.appendChild(b); stepBtns[i] = b;
+  });
+  tlBox.appendChild(ph);
+});
+
+/* ---------- panel ---------- */
+const panel = document.getElementById('panel');
+const countEl = document.getElementById('count');
+const pillHTML = function(k){ return '<span class="pill pill-' + k + '">' + PILL[k].t + '</span>'; };
+function panelHTML(s, i){
+  return '<div class="step-eyebrow">Step ' + (i+1) + ' of ' + N + ' · ' + PHASES[s.ph] + (s.b ? ' · ' + (s.b === 'new' ? 'new in B' : 'changed in B') : '') + '</div>' +
+    '<h3 class="step-title">' + s.t + '</h3>' +
+    '<dl class="meta"><dt>Runs in</dt><dd><span class="wdot" style="background:var(--l-' + s.w[0] + '-ink)"></span>' + s.w[1] + '</dd>' +
+    '<dt>Who</dt><dd>' + s.who.map(pillHTML).join('') + '</dd>' +
+    '<dt>Starts on</dt><dd>' + s.trig + '</dd></dl>' +
+    '<p class="step-body">' + s.body + '</p>' +
+    (s.bn ? '<p class="bnote"><b>Version B</b> · ' + s.bn + '</p>' : '') +
+    '<div class="card"><div class="card-h"><span>Hands over · ' + s.card.h + '</span>' + (s.card.sk ? '<span class="sk">sketch</span>' : '') + '</div><pre>' + s.card.c + '</pre></div>';
+}
+
+/* ---------- animation ---------- */
+function packet(label){
+  const g = el('g', {class:'pk'}, gP);
+  if(label){
+    const w = Math.round(label.length * 6.7 + 18);
+    el('rect', {x:-w/2, y:-10, width:w, height:20, rx:10}, g);
+    txt(g, 0, 4, label, '', {'text-anchor':'middle'});
+  } else el('circle', {r:6}, g);
+  g.style.opacity = 0;
+  return g;
+}
+function addTravel(tl, at, label, rev, start, dur){
+  const pk = packet(label); const o = {v:0};
+  const place = function(){ const p = at(rev ? 1 - o.v : o.v); pk.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + ')'); };
+  place();
+  tl.fromTo(pk, {opacity:0}, {opacity:1, duration:.18, immediateRender:false}, start);
+  tl.fromTo(o, {v:0}, {v:1, duration:dur, ease:'power1.inOut', onUpdate:place, immediateRender:false}, start);
+  tl.to(pk, {opacity:0, duration:.3}, start + dur + .35);
+}
+function addPulse(tl, id, at){
+  const r = rings[id]; if(!r) return;
+  tl.fromTo(r, {opacity:.95, attr:{'stroke-width':7}}, {opacity:0, attr:{'stroke-width':1}, duration:.8, ease:'power2.out', immediateRender:false}, at);
+}
+function buildTL(s){
+  const tl = GS.timeline({paused:true});
+  let t = .25, last = .25;
+  s.seq.forEach(function(a){
+    const start = a.par ? last : t + (a.gap || 0);
+    let end = start;
+    if(a.pulse){ addPulse(tl, a.pulse, start); end = start + .7; }
+    else if(a.e){
+      const E = EDGE[a.e], path = edgeEls[a.e], L = path.getTotalLength();
+      const dur = Math.min(1.8, Math.max(.7, L / 230));
+      addTravel(tl, function(v){ return path.getPointAtLength(v * L); }, a.l, a.rev, start, dur);
+      addPulse(tl, a.rev ? E.f : E.to, start + dur - .05);
+      end = start + dur + .25;
+    } else if(a.fly){
+      const A = center(a.fly[0]), B = center(a.fly[1]);
+      const dur = Math.min(1.9, Math.max(.8, Math.hypot(B.x-A.x, B.y-A.y) / 260));
+      addTravel(tl, function(v){ return {x:A.x + (B.x-A.x)*v, y:A.y + (B.y-A.y)*v}; }, a.l, false, start, dur);
+      addPulse(tl, a.fly[1], start + dur - .05);
+      end = start + dur + .25;
+    }
+    last = start; t = Math.max(t, end);
+  });
+  tl.to({}, {duration:.7}, t);
+  return tl;
+}
+
+let cur = 0, playing = false, tl = null, holdT = null, prog = null, started = false;
+const playBtn = document.getElementById('play'), playTxt = document.getElementById('play-txt'), playIco = document.getElementById('play-ico');
+function setPlaying(v){
+  playing = v;
+  playTxt.textContent = v ? 'Pause' : 'Play';
+  playIco.innerHTML = v ? '<path d="M2 1 H5 V11 H2 Z M7 1 H10 V11 H7 Z"/>' : '<path d="M2 1 L11 6 L2 11 Z"/>';
+}
+function setStep(i){
+  cur = (i + N) % N;
+  if(tl){ tl.kill(); tl = null; }
+  if(prog){ prog.kill(); prog = null; }
+  clearTimeout(holdT);
+  while(gP.firstChild) gP.removeChild(gP.firstChild);
+  Object.keys(rings).forEach(function(k){ rings[k].style.opacity = 0; });
+  const s = STEPS[cur];
+  Object.keys(boxEls).forEach(function(id){
+    const on = s.focus.indexOf(id) >= 0;
+    boxEls[id].classList.toggle('on', on && id !== 'coord');
+    boxEls[id].classList.toggle('dim', !on);
+  });
+  Object.keys(edgeEls).forEach(function(k){
+    const hot = s.edges.indexOf(k) >= 0;
+    edgeEls[k].classList.toggle('hot', hot);
+    edgeEls[k].classList.toggle('dim', !hot);
+    if(labelEls[k]){ labelEls[k].classList.toggle('on', hot); labelEls[k].classList.toggle('dim', !hot); }
+  });
+  panel.innerHTML = panelHTML(s, cur);
+  countEl.textContent = (cur+1) + ' / ' + N;
+  stepBtns.forEach(function(b, j){
+    if(j === cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    b.querySelector('.prog').style.transform = 'scaleX(0)';
+  });
+  if(ANIM){
+    tl = buildTL(s);
+    if(playing){
+      tl.eventCallback('onComplete', function(){ holdT = setTimeout(function(){ setStep(cur + 1); }, HOLD); });
+      prog = GS.fromTo(stepBtns[cur].querySelector('.prog'), {scaleX:0}, {scaleX:1, duration:tl.duration() + HOLD/1000, ease:'none'});
+    } else {
+      tl.repeat(-1).repeatDelay(1.4);
+    }
+    tl.play(0);
+    if(s.anim === 'labels'){
+      GS.from(panel.querySelectorAll('.lbl'), {scale:.3, opacity:0, duration:.45, stagger:.7, delay:.5, ease:'back.out(2)'});
+    }
+  } else if(playing){
+    holdT = setTimeout(function(){ setStep(cur + 1); }, HOLD + 3000);
+  }
+}
+playBtn.addEventListener('click', function(){ started = true; setPlaying(!playing); setStep(cur); });
+document.getElementById('prev').addEventListener('click', function(){ started = true; setPlaying(false); setStep(cur - 1); });
+document.getElementById('next').addEventListener('click', function(){ started = true; setPlaying(false); setStep(cur + 1); });
+const stage = document.getElementById('stage');
+stage.addEventListener('keydown', function(ev){
+  if(ev.target !== stage) return;
+  if(ev.key === 'ArrowRight'){ ev.preventDefault(); started = true; setPlaying(false); setStep(cur + 1); }
+  else if(ev.key === 'ArrowLeft'){ ev.preventDefault(); started = true; setPlaying(false); setStep(cur - 1); }
+});
+setPlaying(false);
+setStep(0);
+if('IntersectionObserver' in window){
+  const io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting && e.intersectionRatio >= .35 && !started && !RM){ started = true; setPlaying(true); setStep(cur); }
+      else if(!e.isIntersecting && playing){ started = true; setPlaying(false); setStep(cur); }
+    });
+  }, {threshold:[0, .35]});
+  io.observe(stage);
+}
+window.V2.ANIM = ANIM;
+})();
+</script>
+
+<script>
+(function(){
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+const GS = window.gsap || null;
+const ANIM = !!window.V2.ANIM;
+function whenVisible(node, tl){
+  if(!('IntersectionObserver' in window)){ tl.play(); return; }
+  new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting) tl.play(); else tl.pause(); }); }, {threshold:.25}).observe(node);
+}
+function dotsAlong(tl, svg, paths, start, dur){
+  paths.forEach(function(p){
+    const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', '5'); c.setAttribute('class', 'z-dot'); c.style.opacity = 0; svg.appendChild(c);
+    const L = p.getTotalLength(), o = {v:0};
+    const place = function(){ const q = p.getPointAtLength(o.v * L); c.setAttribute('cx', q.x); c.setAttribute('cy', q.y); };
+    place();
+    tl.fromTo(c, {opacity:0}, {opacity:1, duration:.15, immediateRender:false}, start);
+    tl.fromTo(o, {v:0}, {v:1, duration:dur, ease:'power1.inOut', onUpdate:place, immediateRender:false}, start);
+    tl.to(c, {opacity:0, duration:.2}, start + dur);
+  });
+}
+
+/* ---------- coordinator zoom ---------- */
+(function(){
+  const svg = document.getElementById('zmap'); if(!svg || !ANIM) return;
+  const think = document.getElementById('zthink'); think.style.opacity = 0;
+  const hl = function(id){ return document.getElementById(id); };
+  const tl = GS.timeline({repeat:-1, repeatDelay:1.2, paused:true});
+  tl.to(hl('zh-caller'), {opacity:1, duration:.3}, 0);
+  dotsAlong(tl, svg, Array.from(svg.querySelectorAll('.z-read')), .4, 1);
+  tl.to(hl('zh-caller'), {opacity:0, duration:.3}, 1.3);
+  tl.to(hl('zh-pre'), {opacity:1, duration:.3}, 1.3);
+  const d1 = document.getElementById('zdoc1'), d2 = document.getElementById('zdoc2');
+  const p1 = {x:325}, p2 = {x:560};
+  const m1 = function(){ d1.setAttribute('transform', 'translate(' + p1.x + ',276)'); };
+  const m2 = function(){ d2.setAttribute('transform', 'translate(' + p2.x + ',276)'); };
+  tl.fromTo(d1, {opacity:0}, {opacity:1, duration:.25, immediateRender:false}, 1.8);
+  tl.fromTo(p1, {x:325}, {x:560, duration:1.2, ease:'power1.inOut', onUpdate:m1, immediateRender:false}, 2.0);
+  tl.to(hl('zh-pre'), {opacity:0, duration:.3}, 3.1);
+  tl.to(hl('zh-agent'), {opacity:1, duration:.3}, 3.1);
+  tl.to(d1, {opacity:0, duration:.25}, 3.3);
+  tl.fromTo(think, {opacity:0}, {opacity:1, duration:.2, immediateRender:false}, 3.4);
+  tl.to(think.children, {opacity:.2, duration:.25, stagger:.12, yoyo:true, repeat:3}, 3.5);
+  tl.to(think, {opacity:0, duration:.2}, 4.6);
+  tl.fromTo(d2, {opacity:0}, {opacity:1, duration:.25, immediateRender:false}, 4.7);
+  tl.fromTo(p2, {x:560}, {x:795, duration:1.2, ease:'power1.inOut', onUpdate:m2, immediateRender:false}, 4.9);
+  tl.to(hl('zh-agent'), {opacity:0, duration:.3}, 6.0);
+  tl.to(hl('zh-post'), {opacity:1, duration:.3}, 6.0);
+  tl.to(d2, {opacity:0, duration:.25}, 6.4);
+  dotsAlong(tl, svg, Array.from(svg.querySelectorAll('.z-write')), 6.6, 1);
+  tl.to(hl('zh-issues'), {opacity:1, duration:.3}, 7.5);
+  tl.to([hl('zh-post'), hl('zh-issues')], {opacity:0, duration:.4}, 8.4);
+  whenVisible(svg, tl);
+})();
+
+/* ---------- managed issue states ---------- */
+(function(){
+  const svg = document.getElementById('smap'); if(!svg) return;
+  const defs = Array.from(document.querySelectorAll('#sdefs .sdef'));
+  function mark(name){ defs.forEach(function(d){ d.classList.toggle('on', d.getAttribute('data-s') === name); }); }
+  svg.querySelectorAll('.st').forEach(function(g){
+    g.style.cursor = 'pointer';
+    g.addEventListener('click', function(){
+      const name = g.getAttribute('data-s'); mark(name);
+      const d = defs.filter(function(x){ return x.getAttribute('data-s') === name; })[0];
+      if(d && d.scrollIntoView) d.scrollIntoView({block:'nearest', behavior:'smooth'});
+    });
+  });
+  if(!ANIM) return;
+  const tl = GS.timeline({repeat:-1, repeatDelay:.8, paused:true});
+  for(let i = 0; i < 6; i++){
+    const h = document.getElementById('sh-' + i);
+    tl.to(h, {opacity:1, duration:.3}, i * 1.1);
+    tl.to(h, {opacity:0, duration:.4}, i * 1.1 + 1.0);
+  }
+  whenVisible(svg, tl);
+})();
+
+/* ---------- split gate ---------- */
+(function(){
+  const out = document.getElementById('gate-out'); if(!out) return;
+  const boxes = Array.from(document.querySelectorAll('.flist input'));
+  const presets = {spec:['gf1','gf2'], code:['gf4','gf5'], proc:['gf4','gf5','gf7'], mixed:['gf1','gf4']};
+  function render(){
+    const sel = boxes.filter(function(b){ return b.checked; }).map(function(b){ return b.getAttribute('data-c'); });
+    const spec = sel.indexOf('spec') >= 0, impl = sel.indexOf('impl') >= 0, proc = sel.indexOf('proc') >= 0;
+    let v, cls, p, rows;
+    if(!sel.length){
+      v = 'Pick at least one file'; cls = 'v-none'; p = 'The gate needs a diff to sort.'; rows = null;
+    } else if(spec && impl){
+      v = 'The gate fails'; cls = 'v-fail';
+      p = 'This PR mixes Specification and Implementation paths. The gate fails before any profile runs. Split it into a spec PR and a code PR.';
+      rows = [['Profile','none'],['Runs','only the split gate'],['Approval','not reached'],['Auto-merge','no']];
+    } else if(spec){
+      v = 'Specification profile'; cls = 'v-spec';
+      p = 'A spec PR. The validator checks the records. Merge is the approval, so a human must merge it.';
+      rows = [['Runs','validator: schema, IDs, frozen text, relationships, references, replacement rules' + (proc ? ', and checks for the process files' : '') + '. The test suite is optional.'],
+              ['Approval','a human, always'],['Auto-merge','never']];
+    } else {
+      v = 'Implementation profile'; cls = 'v-impl';
+      p = proc ? 'Code with process files. The suite runs, but a process path always needs a human.' : 'An ordinary code PR. This is the path the Fullsend coder uses.';
+      rows = [['Runs','full test suite and an evidence report for this candidate' + (proc ? ', and checks for the process files' : '')],
+              ['Approval', proc ? 'a human, because of the process path' : 'the Fullsend reviewer judges code and tests against the EARS text'],
+              ['Auto-merge', proc ? 'never' : 'yes, when the gate is green and the reviewer approves']];
+    }
+    let h = '<div class="verdict ' + cls + '">' + v + '</div><p style="margin:0">' + p + '</p>';
+    if(rows) h += '<dl class="gate-dl">' + rows.map(function(r){ return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('') + '</dl>';
+    out.innerHTML = h;
+    if(ANIM) GS.from(out.firstChild, {y:6, opacity:0, duration:.3});
+  }
+  boxes.forEach(function(b){ b.addEventListener('change', render); });
+  document.querySelectorAll('.presets button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      const on = presets[btn.getAttribute('data-p')];
+      boxes.forEach(function(b){ b.checked = on.indexOf(b.id) >= 0; });
+      render();
+    });
+  });
+  render();
+})();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProtoBot V2 Process A</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=JetBrains+Mono:wght@400;600;700&family=Public+Sans:wght@400;600;700&display=swap">
+<style>
+/* Layout: one wide swimlane map (laptop / repo / issues / actions) with a step panel beside it; reference sections below in a 1180px column. */
+:root{
+  --bg:#EDF0F3; --surface:#FFFFFF; --surface-2:#F5F7F9; --code-bg:#F2F4F7;
+  --ink:#121922; --muted:#566170; --hair:#CBD3DC;
+  --accent:#D9472A; --on-accent:#FFFFFF;
+  --ok:#1C7A4C; --bad:#B42318;
+  --l-laptop:#F4ECDC; --l-laptop-ink:#86560E;
+  --l-repo:#E4E8F5; --l-repo-ink:#36459A;
+  --l-issues:#DFEEE7; --l-issues-ink:#226C4B;
+  --l-actions:#EAE5F3; --l-actions-ink:#573893;
+  --p-human:#955800; --p-human-bg:#FBE8C6;
+  --p-agent:#A3295F; --p-agent-bg:#F8DBE7;
+  --p-script:#2A5893; --p-script-bg:#D9E5F6;
+  --p-git:#46505C; --p-git-bg:#E1E5EA;
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Public Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1319; --surface:#171D26; --surface-2:#1C232D; --code-bg:#131920;
+    --ink:#E4E9EF; --muted:#94A0AF; --hair:#2B3441;
+    --accent:#FF6F4F; --on-accent:#1B0E09;
+    --ok:#4CC38A; --bad:#FF7B72;
+    --l-laptop:#211B12; --l-laptop-ink:#E2B062;
+    --l-repo:#171C30; --l-repo-ink:#9DAAF2;
+    --l-issues:#12251D; --l-issues-ink:#62C99C;
+    --l-actions:#1E182B; --l-actions-ink:#B79AEF;
+    --p-human:#F2B95C; --p-human-bg:#3A2A10;
+    --p-agent:#F07DAE; --p-agent-bg:#3A1626;
+    --p-script:#8DB5F0; --p-script-bg:#142640;
+    --p-git:#B5BFCB; --p-git-bg:#262E39;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1319; --surface:#171D26; --surface-2:#1C232D; --code-bg:#131920;
+  --ink:#E4E9EF; --muted:#94A0AF; --hair:#2B3441;
+  --accent:#FF6F4F; --on-accent:#1B0E09;
+  --ok:#4CC38A; --bad:#FF7B72;
+  --l-laptop:#211B12; --l-laptop-ink:#E2B062;
+  --l-repo:#171C30; --l-repo-ink:#9DAAF2;
+  --l-issues:#12251D; --l-issues-ink:#62C99C;
+  --l-actions:#1E182B; --l-actions-ink:#B79AEF;
+  --p-human:#F2B95C; --p-human-bg:#3A2A10;
+  --p-agent:#F07DAE; --p-agent-bg:#3A1626;
+  --p-script:#8DB5F0; --p-script-bg:#142640;
+  --p-git:#B5BFCB; --p-git-bg:#262E39;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+code{font-family:var(--f-mono);font-size:.9em}
+a{color:var(--l-repo-ink)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap.wide{max-width:1660px}
+.hero{padding-block:40px 8px}
+.eyebrow{font:600 12px/1.3 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h1{font:700 clamp(36px,5.4vw,60px)/1.02 var(--f-display);letter-spacing:-.02em;margin:12px 0 14px;text-wrap:balance}
+.lede{max-width:64ch;font-size:17.5px;margin:0}
+.nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:16px;font:600 13px var(--f-body)}
+.nav a{text-decoration:none;border-bottom:1px solid var(--hair);padding-bottom:1px}
+.stores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.store{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;min-width:0}
+.store b{display:block;font:700 14px var(--f-body)}
+.store span{font-size:13.5px}
+.st-repo{background:var(--l-repo)} .st-repo b{color:var(--l-repo-ink)}
+.st-actions{background:var(--l-actions)} .st-actions b{color:var(--l-actions-ink)}
+.st-issues{background:var(--l-issues)} .st-issues b{color:var(--l-issues-ink)}
+.sec{padding-block:34px}
+h2{font:700 clamp(24px,3vw,30px)/1.15 var(--f-display);letter-spacing:-.01em;margin:0 0 6px;text-wrap:balance}
+.sec-intro{color:var(--muted);max-width:72ch;margin:0 0 18px}
+@media (max-width:860px){.stores{grid-template-columns:1fr}}
+
+/* stage */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+@media (max-width:1200px){.stage{grid-template-columns:minmax(0,1fr)}}
+.mapbox{background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:10px;min-width:0}
+.mapbox:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mapscroll{overflow-x:auto}
+.mapscroll svg{display:block;width:100%;min-width:900px;height:auto}
+.panel{background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:16px 18px;min-width:0}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--hair);background:var(--surface);color:var(--ink);border-radius:9px;padding:7px 12px;font:600 13px var(--f-body);cursor:pointer}
+.btn svg{width:12px;height:12px;fill:currentColor}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:focus-visible,.sb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.count{margin-left:auto;font:600 12px var(--f-mono);color:var(--muted)}
+.step-eyebrow{font:600 11.5px var(--f-mono);color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.step-title{font:700 22px/1.18 var(--f-display);margin:6px 0 10px;text-wrap:balance}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:13px;margin:0 0 10px}
+.meta dt{color:var(--muted);font-weight:600}
+.meta dd{margin:0}
+.wdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.pill{display:inline-block;font:700 10px/1 var(--f-body);letter-spacing:.06em;padding:4px 7px;border-radius:999px;margin-right:3px}
+.pill-human{color:var(--p-human);background:var(--p-human-bg)}
+.pill-agent{color:var(--p-agent);background:var(--p-agent-bg)}
+.pill-script{color:var(--p-script);background:var(--p-script-bg)}
+.pill-git{color:var(--p-git);background:var(--p-git-bg)}
+.step-body{margin:0;font-size:14.5px}
+.card{border:1px solid var(--hair);border-radius:10px;overflow:hidden;margin-top:12px}
+.card-h{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;background:var(--surface-2);border-bottom:1px solid var(--hair);font:600 11.5px var(--f-mono);color:var(--muted)}
+.sk{color:var(--p-human)}
+.card pre{margin:0;padding:12px;font:11.5px/1.6 var(--f-mono);overflow-x:auto;background:var(--code-bg);color:var(--ink)}
+.c-dim{color:var(--muted)} .c-ok{color:var(--ok);font-weight:700} .c-bad{color:var(--bad);font-weight:700}
+.c-key{color:var(--l-repo-ink);font-weight:700} .c-hl{color:var(--accent);font-weight:700}
+.c-add{background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.c-del{background:color-mix(in srgb,var(--bad) 13%,transparent)}
+.lbl{display:inline-block;font:600 10.5px/1 var(--f-mono);padding:3px 7px;border-radius:999px;border:1px solid var(--hair);background:var(--surface)}
+.lbl-go{border-color:var(--ok);color:var(--ok)}
+.note{font-size:12.5px;color:var(--muted);margin:10px 2px 0}
+.tl{display:flex;flex-wrap:wrap;gap:12px 22px;padding:12px 6px 4px}
+.ph{display:flex;flex-direction:column;gap:6px}
+.ph-name{font:600 11px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.ph-steps{display:flex;gap:5px;flex-wrap:wrap}
+.sb{position:relative;width:32px;height:32px;border-radius:8px;border:1px solid var(--hair);background:var(--surface-2);color:var(--ink);font:600 12.5px var(--f-mono);cursor:pointer;overflow:hidden;padding:0}
+.sb[aria-current="step"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.sb .prog{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--on-accent);transform-origin:left center;transform:scaleX(0);opacity:.85}
+
+/* map svg */
+.lane-bg{stroke:none}
+.lane-laptop .lane-bg{fill:var(--l-laptop)} .lane-laptop .lane-name{fill:var(--l-laptop-ink)}
+.lane-repo .lane-bg{fill:var(--l-repo)} .lane-repo .lane-name{fill:var(--l-repo-ink)}
+.lane-issues .lane-bg{fill:var(--l-issues)} .lane-issues .lane-name{fill:var(--l-issues-ink)}
+.lane-actions .lane-bg{fill:var(--l-actions)} .lane-actions .lane-name{fill:var(--l-actions-ink)}
+.lane-name{font:700 13px var(--f-body);letter-spacing:.08em}
+.lane-desc{font:11.5px var(--f-body);fill:var(--muted)}
+.lane-div{stroke:var(--muted);stroke-opacity:.25}
+.note-h{font:700 13px var(--f-body);fill:var(--l-laptop-ink)}
+.note-t{font:12.5px var(--f-body);fill:var(--muted)}
+.note-m{font:600 12px var(--f-mono);fill:var(--ink)}
+.bx,.edge,.elabel{transition:opacity .35s}
+.bx .frame{fill:var(--surface);stroke:var(--hair);stroke-width:1.3}
+.bx.store .frame{fill:var(--surface-2);stroke:var(--muted);stroke-opacity:.75;stroke-dasharray:5 4}
+.bx.container .frame{fill:none;stroke:var(--l-actions-ink);stroke-opacity:.6}
+.bx .sbx{fill:color-mix(in srgb,var(--p-agent) 7%,transparent);stroke:var(--p-agent);stroke-dasharray:5 4;stroke-opacity:.8}
+.bx .sbt{font:700 8.5px var(--f-mono);letter-spacing:.1em;fill:var(--p-agent)}
+.bx .t{font:600 14px var(--f-body);fill:var(--ink)}
+.bx .s{font:11.5px var(--f-body);fill:var(--muted)}
+.bx .tag{font:700 9px var(--f-mono);letter-spacing:.08em;fill:var(--muted)}
+.bx.on .frame{stroke:var(--accent);stroke-width:2.6;stroke-opacity:1}
+.dim{opacity:.3}
+.ring{fill:none;stroke:var(--accent);opacity:0}
+.spill text{font:700 9px var(--f-body);letter-spacing:.06em}
+.sp-human rect{fill:var(--p-human-bg)} .sp-human text{fill:var(--p-human)}
+.sp-agent rect{fill:var(--p-agent-bg)} .sp-agent text{fill:var(--p-agent)}
+.sp-script rect{fill:var(--p-script-bg)} .sp-script text{fill:var(--p-script)}
+.sp-git rect{fill:var(--p-git-bg)} .sp-git text{fill:var(--p-git)}
+.edge{fill:none;stroke:var(--muted);stroke-opacity:.6;stroke-width:1.6;marker-end:url(#arr)}
+.edge.hot{stroke:var(--accent);stroke-opacity:1;stroke-width:2.6;stroke-dasharray:7 6;animation:flow .9s linear infinite;marker-end:url(#arrHot)}
+@keyframes flow{to{stroke-dashoffset:-26}}
+.mk{fill:var(--muted)} .mk-hot{fill:var(--accent)}
+.elabel{font:600 11px var(--f-mono);fill:var(--muted);paint-order:stroke;stroke-width:5px;stroke-linejoin:round}
+.elabel.on{fill:var(--accent)}
+.lb-laptop{stroke:var(--l-laptop)} .lb-repo{stroke:var(--l-repo)} .lb-issues{stroke:var(--l-issues)} .lb-actions{stroke:var(--l-actions)}
+.pk rect,.pk circle{fill:var(--accent)}
+.pk text{font:600 11px var(--f-mono);fill:var(--on-accent)}
+.lg-h{font:700 10.5px var(--f-mono);letter-spacing:.08em;fill:var(--muted)}
+.lg-t{font:12px var(--f-body);fill:var(--ink)}
+.lg-run{fill:var(--surface);stroke:var(--hair)}
+.lg-store{fill:var(--surface-2);stroke:var(--muted);stroke-dasharray:4 3}
+.lg-hot{stroke:var(--accent);stroke-width:2.6;stroke-dasharray:7 6;fill:none}
+
+.tbl-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--hair);border-radius:14px}
+table{border-collapse:collapse;width:100%;font:inherit;font-size:14px;min-width:780px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--hair);vertical-align:top}
+th{font:700 11.5px var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+td:first-child{font-weight:700;white-space:nowrap}
+tr.grp td{background:var(--surface-2);font:700 11.5px var(--f-mono);letter-spacing:.05em;text-transform:uppercase}
+footer{padding-block:10px 48px;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion: reduce){.edge.hot{animation:none}.bx,.edge,.elabel{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="wrap hero">
+  <div class="eyebrow">Version A · ProtoBot V2 as written in PR #331 · not adopted</div>
+  <h1>How ProtoBot V2 runs</h1>
+  <p class="lede">V2 turns a prose ask into EARS requirements. Then agents write code until the tests show every requirement. This page shows each step: where it runs, who does it, and what data moves to the next box.</p>
+  <nav class="nav" aria-label="Sections">
+    <a href="#flow">The whole flow</a>
+    <a href="#boxes">Every box</a>
+  </nav>
+  <div class="stores">
+    <div class="store st-repo"><div><b>Git · main</b><span>What must be true: the spec. The code and tests live here too.</span></div></div>
+    <div class="store st-actions"><div><b>CI artifact</b><span>What is measured: the evidence report for one exact SHA.</span></div></div>
+    <div class="store st-issues"><div><b>GitHub Issues</b><span>Who works on what: managed issues and their labels.</span></div></div>
+  </div>
+</header>
+
+<section class="wrap wide sec" id="flow">
+  <h2>The whole flow, step by step</h2>
+  <p class="sec-intro">One example runs through all 19 steps: source issue #12 asks the health check to say "healthy" instead of "ok". Press play, or pick a step. Arrow keys work when the map has focus.</p>
+  <div class="stage">
+    <div class="mapbox" id="stage" tabindex="0" aria-label="Process map. Use the left and right arrow keys to change the step.">
+      <div class="mapscroll">
+        <svg id="map" viewBox="0 0 1290 714" role="img" aria-label="Swimlane map of ProtoBot V2. Four lanes: your laptop, the GitHub repository, GitHub Issues and GitHub Actions. A source issue goes to the drafting agent on the laptop, becomes a spec PR, is checked and merged to main. main runs the evidence workflow, which starts the coordinator. The coordinator writes managed issues, which start a Fullsend coder. The coder opens an implementation PR, which is checked, reviewed and auto-merged back to main."></svg>
+      </div>
+      <div class="tl" id="timeline" aria-label="Steps"></div>
+    </div>
+    <aside class="panel" aria-label="Current step">
+      <div class="ctrl">
+        <button class="btn" id="prev" type="button" aria-label="Previous step"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M9 1 L3 6 L9 11 Z"/></svg>Back</button>
+        <button class="btn primary" id="play" type="button"><svg viewBox="0 0 12 12" aria-hidden="true" id="play-ico"><path d="M2 1 L11 6 L2 11 Z"/></svg><span id="play-txt">Play</span></button>
+        <button class="btn" id="next" type="button" aria-label="Next step">Next<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1 L9 6 L3 11 Z"/></svg></button>
+        <span class="count" id="count">1 / 19</span>
+      </div>
+      <div id="panel" aria-live="polite"></div>
+      <p class="note">All data in the cards is a made-up example. A card marked sketch shows a format that V2 does not define.</p>
+    </aside>
+  </div>
+</section>
+
+<section class="wrap sec" id="boxes">
+  <h2>Every box, one line</h2>
+  <p class="sec-intro">The same boxes as the map, grouped by where they run. "Gets" and "gives" name the data that moves in and out.</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Box</th><th>Who acts</th><th>Gets</th><th>Gives</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="4" style="color:var(--l-laptop-ink)">Your laptop</td></tr>
+        <tr><td>Drafting agent</td><td>you and an agent</td><td>the source issue text</td><td>EARS records as YAML files</td></tr>
+        <tr><td>Local clone</td><td>Git</td><td>the files the agent writes</td><td>a branch to push</td></tr>
+        <tr><td>Validator</td><td>script, offline</td><td>the <code>spec/</code> files and the base</td><td>errors, or none</td></tr>
+        <tr class="grp"><td colspan="4" style="color:var(--l-repo-ink)">GitHub repository</td></tr>
+        <tr><td>Spec PR</td><td>a human reviews and merges</td><td>spec files and the checklist</td><td>the approved spec on main</td></tr>
+        <tr><td>main</td><td>Git</td><td>merged PRs</td><td>the target spec, code and tests</td></tr>
+        <tr><td>Implementation PR</td><td>auto-merge</td><td>code and tests from the coder</td><td>a new main SHA</td></tr>
+        <tr class="grp"><td colspan="4" style="color:var(--l-issues-ink)">GitHub Issues</td></tr>
+        <tr><td>Source issue</td><td>a person writes it</td><td>an idea in prose</td><td>a hint for drafting, never a scope</td></tr>
+        <tr><td>Managed issue</td><td>the post-script writes it</td><td>the checked plan</td><td>requirement IDs and labels</td></tr>
+        <tr><td>Status issue</td><td>a human creates it once</td><td>run reports</td><td>the URL Fullsend needs</td></tr>
+        <tr class="grp"><td colspan="4" style="color:var(--l-actions-ink)">GitHub Actions · plain CI</td></tr>
+        <tr><td>Spec PR checks</td><td>script</td><td>the PR diff</td><td>gate result and validator result</td></tr>
+        <tr><td>Main evidence</td><td>script</td><td>main at one SHA</td><td>the evidence report</td></tr>
+        <tr><td>Evidence report</td><td>an artifact, not committed</td><td>test results and <code>@req</code> tags</td><td>per ID: tests and results</td></tr>
+        <tr><td>Impl PR checks</td><td>script</td><td>the PR diff</td><td>full suite and a candidate report</td></tr>
+        <tr class="grp"><td colspan="4" style="color:var(--l-actions-ink)">GitHub Actions · through Fullsend</td></tr>
+        <tr><td>Coordinator caller</td><td>a workflow in the repo</td><td><code>workflow_run: completed</code></td><td>one Fullsend run, one at a time</td></tr>
+        <tr><td>pre-script</td><td>script, read token</td><td>main, report, issues, runs, PRs</td><td>a snapshot with no credentials</td></tr>
+        <tr><td>Coordinator agent</td><td>AI agent in a sandbox</td><td>the snapshot</td><td>a plan as structured data</td></tr>
+        <tr><td>post-script</td><td>script, write token</td><td>the plan</td><td>issue, label and status writes</td></tr>
+        <tr><td>Fullsend coder</td><td>AI agent in a sandbox</td><td>issue scope, spec, report, repo</td><td>a commit; the runner opens the PR</td></tr>
+        <tr><td>Fullsend reviewer</td><td>AI agent</td><td>the PR and the EARS text</td><td>approve, or request changes</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer class="wrap">
+  Based on <code>docs/architecture/ProtoBotV2.md</code> at <code>6f4d713</code>, PR #331 on redhat-et/ProtoBot. V2 is a proposal. V1 stays the current contract. The reviewer trigger and the fix agent are stock Fullsend behavior, not V2 text.
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+window.V2 = (function(){
+const LANES = [
+  {id:'laptop', y:8, h:118, name:['YOUR','LAPTOP'], desc:'drafting only'},
+  {id:'repo', y:134, h:118, name:['GITHUB','REPO'], desc:'spec + code'},
+  {id:'issues', y:260, h:118, name:['GITHUB','ISSUES'], desc:'coordination'},
+  {id:'actions', y:386, h:322, name:['GITHUB','ACTIONS'], desc:'CI + Fullsend'}
+];
+const PILL = {human:{t:'HUMAN',w:46}, agent:{t:'AI AGENT',w:58}, script:{t:'SCRIPT',w:50}, git:{t:'GITHUB',w:50}};
+const BOX = {
+  draft:{x:120,y:38,w:150,h:58,t:'Drafting agent',s:'you + an agent',pills:['human','agent']},
+  clone:{x:330,y:38,w:150,h:58,t:'Local clone',s:'Vision.md · spec/',store:true},
+  val:{x:540,y:38,w:150,h:58,t:'Validator',s:'checks, offline',pills:['script']},
+  specpr:{x:330,y:164,w:150,h:58,t:'Spec PR',s:'spec/ files only',store:true,gate:{t:'HUMAN MERGES',w:86,k:'human'}},
+  main:{x:540,y:164,w:150,h:58,t:'main',s:'spec + code',store:true},
+  implpr:{x:1114,y:164,w:150,h:58,t:'Implementation PR',s:'src/ + tests/',store:true,gate:{t:'AUTO-MERGE',w:72,k:'git'}},
+  source:{x:120,y:290,w:150,h:58,t:'Source issue #12',s:'a person writes it',store:true},
+  status:{x:726,y:290,w:150,h:58,t:'Status issue #1',s:'run reports',store:true},
+  managed:{x:936,y:290,w:150,h:58,t:'Managed issues',s:'scope + labels',store:true},
+  specchecks:{x:330,y:414,w:150,h:58,t:'Spec PR checks',s:'gate → validator',pills:['script'],tag:'CI'},
+  evidence:{x:540,y:414,w:150,h:58,t:'Main evidence',s:'full suite, one SHA',pills:['script'],tag:'CI'},
+  report:{x:540,y:522,w:150,h:58,t:'Evidence report',s:'artifact per SHA',store:true},
+  coord:{x:718,y:400,w:186,h:300,t:'Coordinator run',s:'one at a time',container:true,tag:'FULLSEND'},
+  pre:{x:730,y:452,w:162,h:58,t:'pre-script',s:'takes a snapshot',pills:['script']},
+  agent:{x:730,y:540,w:162,h:58,t:'Coordinator agent',s:'plans only',pills:['agent'],sandbox:true},
+  post:{x:730,y:628,w:162,h:58,t:'post-script',s:'checks, then writes',pills:['script']},
+  coder:{x:936,y:414,w:150,h:58,t:'Fullsend coder',s:'code + tests',pills:['agent'],tag:'FULLSEND'},
+  implchecks:{x:1114,y:522,w:150,h:58,t:'Impl PR checks',s:'gate → full suite',pills:['script'],tag:'CI'},
+  reviewer:{x:1114,y:630,w:150,h:58,t:'Fullsend reviewer',s:'judges vs EARS text',pills:['agent'],tag:'FULLSEND'}
+};
+const EDGE = {
+  E1:{p:[[195,290],[195,96]], f:'source', to:'draft', l:'issue text', lp:[205,198,'start','repo']},
+  E2:{p:[[270,67],[330,67]], f:'draft', to:'clone'},
+  E3:{p:[[480,67],[540,67]], f:'clone', to:'val'},
+  E4:{p:[[405,96],[405,164]], f:'clone', to:'specpr', l:'git push', lp:[413,154,'start','repo']},
+  E5:{p:[[405,222],[405,414]], f:'specpr', to:'specchecks', l:'PR checks', lp:[413,322,'start','issues']},
+  E6:{p:[[480,193],[540,193]], f:'specpr', to:'main', l:'merge', lp:[510,186,'middle','repo']},
+  E7:{p:[[615,222],[615,414]], f:'main', to:'evidence', l:'push to main', lp:[623,322,'start','issues']},
+  E8:{p:[[615,472],[615,522]], f:'evidence', to:'report'},
+  E9:{p:[[690,437],[700,437],[700,470],[730,470]], f:'evidence', to:'pre'},
+  E10:{p:[[690,551],[709,551],[709,494],[730,494]], f:'report', to:'pre'},
+  E11:{p:[[811,510],[811,540]], f:'pre', to:'agent'},
+  E12:{p:[[811,598],[811,628]], f:'agent', to:'post'},
+  E13:{p:[[892,657],[920,657],[920,319],[936,319]], f:'post', to:'managed', l:'writes', lp:[928,402,'start','actions']},
+  E14:{p:[[1011,348],[1011,414]], f:'managed', to:'coder', l:'ready-to-code', lp:[1019,404,'start','actions']},
+  E15:{p:[[1086,443],[1150,443],[1150,222]], f:'coder', to:'implpr', l:'opens PR', lp:[1158,322,'start','issues']},
+  E16:{p:[[1232,222],[1232,522]], f:'implpr', to:'implchecks', l:'checks', lp:[1224,500,'end','actions']},
+  E17:{p:[[1189,580],[1189,630]], f:'implchecks', to:'reviewer'},
+  E18:{p:[[1264,659],[1275,659],[1275,193],[1264,193]], f:'reviewer', to:'implpr', l:'review', lp:[1268,612,'end','actions']},
+  E19:{p:[[1114,193],[690,193]], f:'implpr', to:'main', l:'auto-merge', lp:[900,185,'middle','repo']}
+};
+const PHASES = ['Specify','Measure and plan','Build','Close'];
+const W = {
+  laptop:['laptop','Your laptop'],
+  repo:['repo','GitHub repository'],
+  issues:['issues','GitHub Issues'],
+  ci:['actions','GitHub Actions · plain CI job'],
+  caller:['actions','GitHub Actions · workflow in the repo'],
+  host:['actions','GitHub Actions · Fullsend, on the host'],
+  sandbox:['actions','GitHub Actions · Fullsend, in a sandbox'],
+  fs:['actions','GitHub Actions · Fullsend']
+};
+const ok = '<span class="c-ok">✓</span>';
+const STEPS = [
+{ph:0, t:'A person writes a source issue', w:W.issues, who:['human'], trig:'a person has an idea',
+ body:'Someone describes what they want, in plain prose. In V2 this issue is only a hint. It is never the scope of any work. Automatic triage is off, so no bot starts to code from it.',
+ card:{h:'GitHub issue', c:`<span class="c-key">#12</span>  Health check should say "healthy"
+<span class="c-dim">opened by a person · no labels</span>
+
+GET /health returns {"status": "ok"}.
+Our load balancer expects "healthy".
+Please change it.`},
+ focus:['source'], edges:[], seq:[{pulse:'source'},{pulse:'source',gap:.5}]},
+
+{ph:0, t:'You and the drafting agent turn it into EARS', w:W.laptop, who:['human','agent'], trig:'you start a drafting session',
+ body:'You work with the drafting agent in your own harness, on your clone. The agent asks questions until each ask is a complete EARS statement. It writes no code.',
+ card:{h:'Drafting session', c:`<span class="c-key">agent</span> Who calls /health? Must they log in?
+<span class="c-key">you</span>   No login. The load balancer calls it.
+<span class="c-key">agent</span> Candidate, event-driven:
+      When an unauthenticated client sends
+      GET /health, the service shall return
+      HTTP 200 with a JSON body whose status
+      field is "healthy".
+<span class="c-key">agent</span> This replaces REQ-API-00002. Its text
+      is frozen, so I add a new ID and
+      retire the old record.
+<span class="c-key">you</span>   Approved.`},
+ focus:['source','draft'], edges:['E1'], seq:[{e:'E1', l:'#12 text'}]},
+
+{ph:0, t:'The agent writes plain files, and the validator checks them', w:W.laptop, who:['agent','script'], trig:'you approve the wording',
+ body:'Each requirement is one YAML file. Its text can never change, so new wording gets a new ID and the old record is retired. The validator is the same tool that CI runs, and it needs no network.',
+ card:{h:'Files in your clone', c:`<span class="c-dim">spec/requirements/</span>REQ-API-00003.yaml <span class="c-ok">new</span>
+id: REQ-API-00003
+type: event-driven
+text: &gt;-
+  When an unauthenticated client sends
+  GET /health, the service shall return
+  HTTP 200 with a JSON body whose status
+  field is "healthy".
+applies_to:
+  interfaces: [health-api]
+  scopes: [api]
+relationships:
+  - {type: supersedes, target: REQ-API-00002}
+status: active
+
+<span class="c-dim">spec/requirements/</span>REQ-API-00002.yaml <span class="c-hl">changed</span>
+status: <span class="c-del">active</span> → <span class="c-add">retired</span>  <span class="c-dim"># text unchanged</span>
+
+<span class="c-dim">validator, base main:</span> <span class="c-ok">0 errors</span>`},
+ focus:['draft','clone','val'], edges:['E2','E3'], seq:[{e:'E2', l:'2 files'},{e:'E3', l:'check'},{e:'E3', l:'0 errors', rev:true}]},
+
+{ph:0, t:'The agent opens a spec PR', w:W.repo, who:['agent'], trig:'git push',
+ body:'The PR holds only spec files. Its description maps every ask in the source issue to a requirement ID, or to an exclusion that a human approved. It links the source issue, but it never says "Closes".',
+ card:{h:'Spec PR on GitHub', c:`<span class="c-key">PR #56</span>  spec: health check says "healthy"
+<span class="c-dim">spec/health-healthy → main</span>
+<span class="c-dim">changed</span> spec/requirements/REQ-API-00002.yaml
+        spec/requirements/REQ-API-00003.yaml
+
+<b>Intent</b>  the load balancer needs "healthy"
+<b>Source</b>  #12  <span class="c-dim">(a link, never "Closes #12")</span>
+
+<b>Source-ask checklist</b>
+- [x] report "healthy"  → REQ-API-00003`},
+ focus:['clone','specpr'], edges:['E4'], seq:[{e:'E4', l:'branch + PR'}]},
+
+{ph:0, t:'Spec PR checks: the split gate, then the validator', w:W.ci, who:['script'], trig:'the PR opens or gets a push',
+ body:'The split gate sorts every changed path into a class. A PR with spec files and code files fails at once. A spec-only PR runs the specification profile, which is mostly the validator.',
+ card:{h:'Check output', c:`<b>split gate</b>
+  REQ-API-00002.yaml   Specification
+  REQ-API-00003.yaml   Specification
+  ${ok} no Implementation path
+  → profile: <span class="c-hl">specification</span>
+
+<b>validator</b>
+  ${ok} schema and required fields
+  ${ok} exactly one "shall"
+  ${ok} REQ-API-00002 text same as on main
+  ${ok} new ID, supersedes, old one retired
+  ${ok} health-api resolves
+  <span class="c-dim">– product test suite: optional, skipped</span>`},
+ focus:['specpr','specchecks'], edges:['E5'], seq:[{e:'E5', l:'PR diff'},{e:'E5', l:'pass', rev:true}]},
+
+{ph:0, t:'A human reviews and merges. The merge is the approval.', w:W.repo, who:['human'], trig:'a maintainer clicks merge',
+ body:'This is the one human gate in the loop. An agent can review a spec PR, but it can never approve one. After the merge, the new requirement is in force, even with no code yet.',
+ card:{h:'main', c:`PR #56 merged by a maintainer
+main  9f8e7d6 → <span class="c-hl">a1b2c3d</span>
+
+REQ-API-00003  active, in force, no code yet
+REQ-API-00002  retired, stays in history
+
+<span class="c-dim"># no approval state is stored anywhere.
+# The merge itself is the approval.</span>`},
+ focus:['specpr','main'], edges:['E6'], seq:[{pulse:'specpr'},{e:'E6', l:'merge'}]},
+
+{ph:1, t:'main runs the full suite and writes the evidence report', w:W.ci, who:['script'], trig:'push to main',
+ body:'Every push to main runs all tests at that exact SHA. A script reads the @req tags on the tests and writes one row for each active requirement. The report is a CI artifact. Nobody commits it.',
+ card:{h:'Evidence report · CI artifact', c:`<b>evidence report</b> · main @ a1b2c3d · complete
+<span class="c-dim">ID             status   tests  result</span>
+REQ-API-00001  active   2      <span class="c-ok">pass</span>
+REQ-API-00003  active   0      <span class="c-bad">untested gap</span>
+REQ-API-00002  retired  1      <span class="c-dim">pass, history only</span>
+
+<span class="c-dim"># the old test still says @req:REQ-API-00002.
+# It runs, but it counts for no active ID.</span>`},
+ focus:['main','evidence','report'], edges:['E7','E8'], seq:[{e:'E7', l:'a1b2c3d'},{e:'E8', l:'report'}]},
+
+{ph:1, t:'The end of the evidence run wakes the coordinator', w:W.caller, who:['git'], trig:'workflow_run: completed',
+ body:'A small workflow in the repository starts on that event, also when tests failed. It allows one coordinator run at a time, and a newer waiting run replaces an older one. It calls the Fullsend reusable workflow with one fixed entry.',
+ card:{h:'Caller workflow', sk:true, c:`on:
+  workflow_run:
+    workflows: [main evidence]
+    types: [completed]
+  workflow_dispatch:   <span class="c-dim"># manual recovery</span>
+concurrency:
+  group: protobot-coordinator
+  cancel-in-progress: false
+uses: fullsend-ai/fullsend/.github/
+  workflows/reusable-dispatch.yml@3454a2e
+  <span class="c-dim"># v0.45.0, pinned</span>
+matrix:
+  agent: protobot-coordinator
+  role: retro
+  event_payload: {issue: 1}  <span class="c-dim"># status issue</span>`},
+ focus:['evidence','coord','pre'], edges:['E9'], seq:[{e:'E9', l:'workflow_run'}]},
+
+{ph:1, t:'pre-script: check the SHAs, then take a snapshot', w:W.host, who:['script'], trig:'the Fullsend run starts',
+ body:'The pre-script runs on the host with a read-only token. It checks that the code, the checkout and the latest main are the same SHA. Then it copies everything the agent needs into a folder with no credentials.',
+ card:{h:'Snapshot for the sandbox', sk:true, c:`<b>pre-script</b> · host · read token
+${ok} caller SHA = checkout = latest main
+   = a1b2c3d
+${ok} evidence run: right workflow, main,
+   push event, SHA a1b2c3d
+${ok} report by artifact ID, complete
+
+snapshot/   <span class="c-dim"># no credentials inside</span>
+  spec/          requirements, interfaces
+  evidence.json  the report
+  issues.json    managed issues, labels
+  runs.json      live Fullsend runs
+  prs.json       open PRs and their links`},
+ focus:['pre','report','main','managed','coord'], edges:['E10'], seq:[{fly:['main','pre'], l:'main SHA'},{fly:['managed','pre'], l:'issues, runs, PRs', par:true},{e:'E10', l:'report', par:true}]},
+
+{ph:1, t:'The coordinator agent plans from the snapshot only', w:W.sandbox, who:['agent'], trig:'the snapshot is ready',
+ body:'The agent runs in a sandbox with access to the model and nothing else. It compares the spec with the evidence. It proposes issues to create, split, admit or close, but it cannot change anything itself.',
+ card:{h:'Plan · structured output', sk:true, c:`{
+  "create": [{
+    "intent": "Health check says healthy",
+    "requirements": ["REQ-API-00003"],
+    "depends_on": [],
+    "evidence": {"main": "a1b2c3d",
+                 "spec_pr": 56}
+  }],
+  "admit": ["create[0]"],
+  "close": [],
+  "unassigned": []
+}
+<span class="c-dim">runtime pi · gemini-3.8-flash on Vertex AI</span>`},
+ focus:['agent','coord'], edges:['E11'], seq:[{e:'E11', l:''},{pulse:'agent'},{pulse:'agent',gap:.4}]},
+
+{ph:1, t:'post-script: check the plan, then write the issue', w:W.host, who:['script'], trig:'the agent is done and the sandbox is gone',
+ body:'The post-script gets a write token and checks the plan. A bad plan means no change at all. A good plan becomes a managed issue whose scope is a list of requirement IDs.',
+ card:{h:'Managed issue #101', c:`<b>post-script</b> · host · write token
+${ok} schema is valid
+${ok} REQ-API-00003 exists and is active
+${ok} no other issue holds REQ-API-00003
+${ok} main is still a1b2c3d
+
+<span class="c-key">#101</span> Health check says healthy <span class="lbl">queued</span>
+<b>Intent</b>        Health check says "healthy"
+<b>Requirements</b>  REQ-API-00003
+<b>Dependencies</b>  none
+<b>Evidence</b>      main a1b2c3d · spec PR #56
+
+<span class="c-dim"># a run report also goes to status issue #1</span>`},
+ focus:['agent','post','managed','status','coord'], edges:['E12','E13'], seq:[{e:'E12', l:''},{e:'E13', l:'#101'},{fly:['post','status'], l:'run report', par:true}]},
+
+{ph:1, t:'Admission: assignment-active first, then ready-to-code', w:W.issues, who:['script'], trig:'the plan says admit #101',
+ body:'Before a coder starts, the post-script checks that dependencies are done and that no other live issue holds the same requirement ID. Then it adds two labels. It uses an App token, because a label set with the workflow\'s own token does not start other workflows.',
+ anim:'labels',
+ card:{h:'Labels on #101', c:`<b>admission</b>
+${ok} dependencies done (none)
+${ok} REQ-API-00003 is held by no other
+   assignment-active issue
+${ok} no live run and no open PR for it
+
+1. add <span class="lbl">assignment-active</span>
+   <span class="c-dim">holds REQ-API-00003 for this issue</span>
+2. add <span class="lbl lbl-go">ready-to-code</span>
+   <span class="c-dim">with an App token, not GITHUB_TOKEN</span>`},
+ focus:['post','managed','coord'], edges:['E13'], seq:[{e:'E13', l:'labels'},{pulse:'managed',gap:.3}]},
+
+{ph:2, t:'The ready-to-code label starts a Fullsend coder', w:W.sandbox, who:['agent'], trig:'label ready-to-code added',
+ body:'Fullsend\'s runner first checks that the issue is admitted. The issue gives the scope, and the spec on main gives the behavior. If two issues hold different IDs, two coders run at the same time.',
+ card:{h:'Coder run', c:`<b>Fullsend code agent</b> · issue #101
+preflight ${ok} #101 has assignment-active
+          ${ok} scope is REQ-API-00003
+          ${ok} upstream guards: input,
+            open PR, sub-issue
+
+<b>reads</b>
+  scope     REQ-API-00003   <span class="c-dim">from #101</span>
+  behavior  its EARS text    <span class="c-dim">from spec/</span>
+  gaps      evidence @ a1b2c3d
+  repo      src/  tests/  AGENTS.md
+
+<span class="c-dim"># a manual /fs-code passes the same preflight</span>`},
+ focus:['managed','coder'], edges:['E14'], seq:[{e:'E14', l:'#101'}]},
+
+{ph:2, t:'The coder writes code and tests, and a PR opens', w:W.repo, who:['agent'], trig:'the coder commits',
+ body:'The coder changes the code and the tests together, and tags each test with the requirement it shows. It commits inside its sandbox. The Fullsend runner pushes the branch and opens the PR, because the coder cannot push or merge.',
+ card:{h:'PR #57 · diff', c:`<span class="c-key">PR #57</span>  fix: health check says "healthy"
+<span class="c-dim">body: Refs #101   (never "Closes")</span>
+
+src/health.py
+<span class="c-del">-    return {"status": "ok"}</span>
+<span class="c-add">+    return {"status": "healthy"}</span>
+
+tests/test_health.py
+<span class="c-del">-  # @req:REQ-API-00002</span>
+<span class="c-add">+  # @req:REQ-API-00003</span>
+   def test_health_without_login():
+<span class="c-del">-      assert body["status"] == "ok"</span>
+<span class="c-add">+      assert body["status"] == "healthy"</span>`},
+ focus:['coder','implpr'], edges:['E15'], seq:[{e:'E15', l:'PR #57'}]},
+
+{ph:2, t:'Impl PR checks: the split gate, then the full suite', w:W.ci, who:['script'], trig:'the PR opens or gets a push',
+ body:'No spec path is in the diff, so the gate picks the implementation profile. It runs every test and writes an evidence report for this candidate. A tag with an unknown requirement ID fails the check.',
+ card:{h:'Check output', c:`<b>split gate</b>
+  src/health.py          Implementation
+  tests/test_health.py   Implementation
+  → profile: <span class="c-hl">implementation</span>
+
+<b>full suite</b>  3 passed · 0 failed
+<b>candidate evidence</b>
+  REQ-API-00001   2 tests   <span class="c-ok">pass</span>
+  REQ-API-00003   1 test    <span class="c-ok">pass</span>
+${ok} every @req tag names a known ID`},
+ focus:['implpr','implchecks'], edges:['E16'], seq:[{e:'E16', l:'PR diff'},{e:'E16', l:'pass', rev:true}]},
+
+{ph:2, t:'The Fullsend reviewer judges code and tests against the EARS text', w:W.fs, who:['agent'], trig:'a bot PR opens or gets a push',
+ body:'The reviewer starts from the requirement text, not from the tests. It checks that the tests really test what the text says, and that the code meets every active requirement. Tests are not frozen in V2, so this review is what keeps them honest.',
+ card:{h:'Review on PR #57', c:`<b>Fullsend reviewer</b> · PR #57 · <span class="c-ok">APPROVED</span>
+from the text of REQ-API-00003:
+${ok} the test calls GET /health, no login
+${ok} it checks HTTP 200 and "healthy"
+${ok} the code meets every active ID
+${ok} no spec file changed
+
+<span class="c-dim"># on CHANGES_REQUESTED, Fullsend's fix agent
+# can push a fix. That loop is stock
+# Fullsend. V2 does not describe it.</span>`},
+ focus:['implchecks','reviewer','implpr'], edges:['E17','E18'], seq:[{e:'E17', l:'PR + report'},{e:'E18', l:'approved'}]},
+
+{ph:2, t:'Auto-merge', w:W.repo, who:['git'], trig:'checks are green and the review approves',
+ body:'A PR that touches no spec path and no process path merges by itself. The merge message says "Refs", never "Closes", so the merge closes no issue. Only the coordinator closes issues.',
+ card:{h:'Merge', c:`<b>auto-merge</b>
+${ok} aggregate gate green (the one
+   required check)
+${ok} reviewer approved
+${ok} no Specification path, no Process path
+→ squash merge · main a1b2c3d → <span class="c-hl">d4e5f6a</span>
+
+message  fix: health check says "healthy"
+         Refs #101
+<span class="c-dim"># auto-close for linked PRs is off in the
+# repo settings. A checker rejects "Closes".</span>`},
+ focus:['implpr','main'], edges:['E19'], seq:[{e:'E19', l:'squash merge'}]},
+
+{ph:3, t:'main evidence runs again, and so does the coordinator', w:W.ci, who:['script','git'], trig:'push to main',
+ body:'The same loop starts again. This time the report shows that REQ-API-00003 has a passing test. Every merge to main wakes the coordinator again.',
+ card:{h:'Evidence report · main @ d4e5f6a', c:`<b>evidence report</b> · main @ d4e5f6a · complete
+<span class="c-dim">ID             status   tests  result</span>
+REQ-API-00001  active   2      <span class="c-ok">pass</span>
+REQ-API-00003  active   1      <span class="c-ok">pass</span>
+REQ-API-00002  retired  0      <span class="c-dim">–</span>
+
+→ workflow_run → coordinator run starts`},
+ focus:['main','evidence','report','pre','coord'], edges:['E7','E8','E9'], seq:[{e:'E7', l:'d4e5f6a'},{e:'E8', l:'report'},{e:'E9', l:'workflow_run'}]},
+
+{ph:3, t:'The coordinator closes the issues, only from main evidence', w:W.issues, who:['script'], trig:'the plan says close #101',
+ body:'The post-script checks again that main has not moved. It closes #101 with a comment that names the SHA and the evidence. The source issue closes when the reviewer has verified every ask in its checklist on main.',
+ card:{h:'Closure', c:`<b>post-script</b> · main is still d4e5f6a ${ok}
+
+close <span class="c-key">#101</span>
+  "Closed at d4e5f6a. REQ-API-00003:
+   1 test, pass. Reviewer approved #57."
+remove <span class="lbl">assignment-active</span>
+
+close <span class="c-key">#12</span>  <span class="c-dim">(source issue)</span>
+  every ask verified on main:
+  report "healthy" → REQ-API-00003 ${ok}
+
+<span class="c-dim"># the next merge starts the loop again</span>`},
+ focus:['post','managed','source','coord'], edges:['E13'], seq:[{e:'E13', l:'close #101'},{fly:['post','source'], l:'close #12'}]}
+];
+return {LANES, PILL, BOX, EDGE, PHASES, STEPS};
+})();
+</script>
+
+<script>
+(function(){
+'use strict';
+const {LANES, PILL, BOX, EDGE, PHASES, STEPS} = window.V2;
+const NS = 'http://www.w3.org/2000/svg';
+const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const GS = window.gsap || null;
+const ANIM = !!GS && !RM;
+const N = STEPS.length;
+const HOLD = 6000;
+
+function el(tag, attrs, parent){ const e = document.createElementNS(NS, tag); if(attrs) for(const k in attrs) e.setAttribute(k, attrs[k]); if(parent) parent.appendChild(e); return e; }
+function txt(parent, x, y, s, cls, extra){ const t = el('text', Object.assign({x:x, y:y, class:cls||''}, extra||{}), parent); t.textContent = s; return t; }
+function rounded(pts, r){
+  let d = 'M' + pts[0][0] + ',' + pts[0][1];
+  for(let i = 1; i < pts.length - 1; i++){
+    const a = pts[i-1], b = pts[i], c = pts[i+1];
+    const d1 = Math.hypot(b[0]-a[0], b[1]-a[1]), d2 = Math.hypot(c[0]-b[0], c[1]-b[1]);
+    const rr = Math.min(r, d1/2, d2/2);
+    const p1 = [b[0] + (a[0]-b[0])/d1*rr, b[1] + (a[1]-b[1])/d1*rr];
+    const p2 = [b[0] + (c[0]-b[0])/d2*rr, b[1] + (c[1]-b[1])/d2*rr];
+    d += ' L' + p1[0] + ',' + p1[1] + ' Q' + b[0] + ',' + b[1] + ' ' + p2[0] + ',' + p2[1];
+  }
+  const z = pts[pts.length-1];
+  return d + ' L' + z[0] + ',' + z[1];
+}
+
+/* ---------- draw the map ---------- */
+const svg = document.getElementById('map');
+const defs = el('defs', {}, svg);
+[['arr','mk'],['arrHot','mk-hot']].forEach(function(m){
+  const mk = el('marker', {id:m[0], viewBox:'0 0 10 10', refX:'9', refY:'5', markerWidth:'9', markerHeight:'9', markerUnits:'userSpaceOnUse', orient:'auto'}, defs);
+  el('path', {d:'M0 0 L10 5 L0 10 Z', class:m[1]}, mk);
+});
+const gL = el('g', {}, svg), gE = el('g', {}, svg), gB = el('g', {}, svg), gLab = el('g', {}, svg), gP = el('g', {}, svg);
+
+LANES.forEach(function(L){
+  const g = el('g', {class:'lane lane-' + L.id}, gL);
+  el('rect', {class:'lane-bg', x:4, y:L.y, width:1280, height:L.h, rx:12}, g);
+  el('line', {class:'lane-div', x1:100, y1:L.y+12, x2:100, y2:L.y+L.h-12}, g);
+  txt(g, 16, L.y+30, L.name[0], 'lane-name');
+  txt(g, 16, L.y+47, L.name[1], 'lane-name');
+  txt(g, 16, L.y+66, L.desc, 'lane-desc');
+});
+txt(gL, 740, 54, 'No .protobot/ folder in V2.', 'note-h');
+txt(gL, 740, 74, 'The spec is plain files in the repository:', 'note-t');
+txt(gL, 740, 94, 'Vision.md · Architecture.md · spec/', 'note-m');
+
+function drawPill(parent, x, y, kind, label, w){
+  const g = el('g', {class:'spill sp-' + kind}, parent);
+  el('rect', {x:x, y:y, width:w, height:15, rx:7.5}, g);
+  txt(g, x + w/2, y + 11, label, '', {'text-anchor':'middle'});
+  return w;
+}
+/* legend */
+(function(){
+  const g = el('g', {}, gL), x = 122;
+  txt(g, x, 512, 'HOW TO READ THE MAP', 'lg-h');
+  el('rect', {x:x, y:527, width:28, height:16, rx:4, class:'lg-run'}, g); txt(g, x+38, 539, 'runs: a person, an agent or a script', 'lg-t');
+  el('rect', {x:x, y:551, width:28, height:16, rx:4, class:'lg-store'}, g); txt(g, x+38, 563, 'holds data: a file, PR, issue or artifact', 'lg-t');
+  let px = x;
+  ['human','agent','script','git'].forEach(function(k){ px += drawPill(g, px, 576, k, PILL[k].t, PILL[k].w) + 5; });
+  txt(g, px + 4, 588, 'who acts', 'lg-t');
+  txt(g, x, 612, 'CI', 'lg-h'); txt(g, x+22, 612, '= a plain Actions job', 'lg-t');
+  txt(g, x+168, 612, 'FULLSEND', 'lg-h'); txt(g, x+232, 612, '= runs through Fullsend', 'lg-t');
+  const pk = el('g', {class:'pk', transform:'translate(' + (x+34) + ',634)'}, g);
+  el('rect', {x:-34, y:-9, width:68, height:18, rx:9}, pk); txt(pk, 0, 4, 'data', '', {'text-anchor':'middle'});
+  txt(g, x+80, 638, 'the data that moves in this step', 'lg-t');
+  el('path', {d:'M' + x + ' 660 L' + (x+68) + ' 660', class:'lg-hot'}, g);
+  txt(g, x+80, 664, 'the path it takes', 'lg-t');
+})();
+
+const boxEls = {}, rings = {};
+function drawBox(id, b){
+  const g = el('g', {class:'bx' + (b.store ? ' store' : '') + (b.container ? ' container' : '')}, gB);
+  if(b.sandbox){
+    el('rect', {class:'sbx', x:b.x-6, y:b.y-10, width:b.w+12, height:b.h+18, rx:12}, g);
+    txt(g, b.x+b.w+4, b.y-13, 'SANDBOX', 'sbt', {'text-anchor':'end'});
+  }
+  el('rect', {class:'frame', x:b.x, y:b.y, width:b.w, height:b.h, rx:b.container ? 14 : 9}, g);
+  if(b.container){
+    txt(g, b.x+14, b.y+22, b.t, 't');
+    txt(g, b.x+14, b.y+38, b.s, 's');
+    if(b.tag) txt(g, b.x+b.w-12, b.y+20, b.tag, 'tag', {'text-anchor':'end'});
+  } else {
+    const top = (b.pills && b.pills.length) || b.gate;
+    let px = b.x + 10;
+    (b.pills || []).forEach(function(p){ px += drawPill(g, px, b.y+9, p, PILL[p].t, PILL[p].w) + 5; });
+    if(b.gate) drawPill(g, px, b.y+9, b.gate.k, b.gate.t, b.gate.w);
+    if(b.tag) txt(g, b.x+b.w-10, b.y+20, b.tag, 'tag', {'text-anchor':'end'});
+    if(top){ txt(g, b.x+10, b.y+40, b.t, 't'); txt(g, b.x+10, b.y+53, b.s, 's'); }
+    else { txt(g, b.x+12, b.y+26, b.t, 't'); txt(g, b.x+12, b.y+43, b.s, 's'); }
+  }
+  rings[id] = el('rect', {class:'ring', x:b.x-4, y:b.y-4, width:b.w+8, height:b.h+8, rx:12, 'stroke-width':3}, g);
+  boxEls[id] = g;
+}
+drawBox('coord', BOX.coord);
+Object.keys(BOX).forEach(function(id){ if(id !== 'coord') drawBox(id, BOX[id]); });
+
+const edgeEls = {}, labelEls = {};
+Object.keys(EDGE).forEach(function(k){
+  const E = EDGE[k];
+  edgeEls[k] = el('path', {class:'edge', d:rounded(E.p, 10)}, gE);
+  if(E.l){ labelEls[k] = txt(gLab, E.lp[0], E.lp[1], E.l, 'elabel lb-' + E.lp[3], {'text-anchor':E.lp[2]}); }
+});
+
+function center(id){ const b = BOX[id]; return {x:b.x + b.w/2, y:b.y + b.h/2}; }
+
+/* ---------- timeline buttons ---------- */
+const tlBox = document.getElementById('timeline');
+const stepBtns = [];
+PHASES.forEach(function(name, pi){
+  const ph = document.createElement('div'); ph.className = 'ph';
+  const nm = document.createElement('div'); nm.className = 'ph-name'; nm.textContent = (pi+1) + ' · ' + name; ph.appendChild(nm);
+  const row = document.createElement('div'); row.className = 'ph-steps'; ph.appendChild(row);
+  STEPS.forEach(function(s, i){
+    if(s.ph !== pi) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sb'; b.textContent = String(i+1);
+    b.setAttribute('aria-label', 'Step ' + (i+1) + ': ' + s.t);
+    b.title = s.t;
+    const pr = document.createElement('span'); pr.className = 'prog'; b.appendChild(pr);
+    b.addEventListener('click', function(){ started = true; setPlaying(false); setStep(i); });
+    row.appendChild(b); stepBtns[i] = b;
+  });
+  tlBox.appendChild(ph);
+});
+
+/* ---------- panel ---------- */
+const panel = document.getElementById('panel');
+const countEl = document.getElementById('count');
+const pillHTML = function(k){ return '<span class="pill pill-' + k + '">' + PILL[k].t + '</span>'; };
+function panelHTML(s, i){
+  return '<div class="step-eyebrow">Step ' + (i+1) + ' of ' + N + ' · ' + PHASES[s.ph] + '</div>' +
+    '<h3 class="step-title">' + s.t + '</h3>' +
+    '<dl class="meta"><dt>Runs in</dt><dd><span class="wdot" style="background:var(--l-' + s.w[0] + '-ink)"></span>' + s.w[1] + '</dd>' +
+    '<dt>Who</dt><dd>' + s.who.map(pillHTML).join('') + '</dd>' +
+    '<dt>Starts on</dt><dd>' + s.trig + '</dd></dl>' +
+    '<p class="step-body">' + s.body + '</p>' +
+    '<div class="card"><div class="card-h"><span>Hands over · ' + s.card.h + '</span>' + (s.card.sk ? '<span class="sk">sketch</span>' : '') + '</div><pre>' + s.card.c + '</pre></div>';
+}
+
+/* ---------- animation ---------- */
+function packet(label){
+  const g = el('g', {class:'pk'}, gP);
+  if(label){
+    const w = Math.round(label.length * 6.7 + 18);
+    el('rect', {x:-w/2, y:-10, width:w, height:20, rx:10}, g);
+    txt(g, 0, 4, label, '', {'text-anchor':'middle'});
+  } else el('circle', {r:6}, g);
+  g.style.opacity = 0;
+  return g;
+}
+function addTravel(tl, at, label, rev, start, dur){
+  const pk = packet(label); const o = {v:0};
+  const place = function(){ const p = at(rev ? 1 - o.v : o.v); pk.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + ')'); };
+  place();
+  tl.fromTo(pk, {opacity:0}, {opacity:1, duration:.18, immediateRender:false}, start);
+  tl.fromTo(o, {v:0}, {v:1, duration:dur, ease:'power1.inOut', onUpdate:place, immediateRender:false}, start);
+  tl.to(pk, {opacity:0, duration:.3}, start + dur + .35);
+}
+function addPulse(tl, id, at){
+  const r = rings[id]; if(!r) return;
+  tl.fromTo(r, {opacity:.95, attr:{'stroke-width':7}}, {opacity:0, attr:{'stroke-width':1}, duration:.8, ease:'power2.out', immediateRender:false}, at);
+}
+function buildTL(s){
+  const tl = GS.timeline({paused:true});
+  let t = .25, last = .25;
+  s.seq.forEach(function(a){
+    const start = a.par ? last : t + (a.gap || 0);
+    let end = start;
+    if(a.pulse){ addPulse(tl, a.pulse, start); end = start + .7; }
+    else if(a.e){
+      const E = EDGE[a.e], path = edgeEls[a.e], L = path.getTotalLength();
+      const dur = Math.min(1.8, Math.max(.7, L / 230));
+      addTravel(tl, function(v){ return path.getPointAtLength(v * L); }, a.l, a.rev, start, dur);
+      addPulse(tl, a.rev ? E.f : E.to, start + dur - .05);
+      end = start + dur + .25;
+    } else if(a.fly){
+      const A = center(a.fly[0]), B = center(a.fly[1]);
+      const dur = Math.min(1.9, Math.max(.8, Math.hypot(B.x-A.x, B.y-A.y) / 260));
+      addTravel(tl, function(v){ return {x:A.x + (B.x-A.x)*v, y:A.y + (B.y-A.y)*v}; }, a.l, false, start, dur);
+      addPulse(tl, a.fly[1], start + dur - .05);
+      end = start + dur + .25;
+    }
+    last = start; t = Math.max(t, end);
+  });
+  tl.to({}, {duration:.7}, t);
+  return tl;
+}
+
+let cur = 0, playing = false, tl = null, holdT = null, prog = null, started = false;
+const playBtn = document.getElementById('play'), playTxt = document.getElementById('play-txt'), playIco = document.getElementById('play-ico');
+function setPlaying(v){
+  playing = v;
+  playTxt.textContent = v ? 'Pause' : 'Play';
+  playIco.innerHTML = v ? '<path d="M2 1 H5 V11 H2 Z M7 1 H10 V11 H7 Z"/>' : '<path d="M2 1 L11 6 L2 11 Z"/>';
+}
+function setStep(i){
+  cur = (i + N) % N;
+  if(tl){ tl.kill(); tl = null; }
+  if(prog){ prog.kill(); prog = null; }
+  clearTimeout(holdT);
+  while(gP.firstChild) gP.removeChild(gP.firstChild);
+  Object.keys(rings).forEach(function(k){ rings[k].style.opacity = 0; });
+  const s = STEPS[cur];
+  Object.keys(boxEls).forEach(function(id){
+    const on = s.focus.indexOf(id) >= 0;
+    boxEls[id].classList.toggle('on', on && id !== 'coord');
+    boxEls[id].classList.toggle('dim', !on);
+  });
+  Object.keys(edgeEls).forEach(function(k){
+    const hot = s.edges.indexOf(k) >= 0;
+    edgeEls[k].classList.toggle('hot', hot);
+    edgeEls[k].classList.toggle('dim', !hot);
+    if(labelEls[k]){ labelEls[k].classList.toggle('on', hot); labelEls[k].classList.toggle('dim', !hot); }
+  });
+  panel.innerHTML = panelHTML(s, cur);
+  countEl.textContent = (cur+1) + ' / ' + N;
+  stepBtns.forEach(function(b, j){
+    if(j === cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    b.querySelector('.prog').style.transform = 'scaleX(0)';
+  });
+  if(ANIM){
+    tl = buildTL(s);
+    if(playing){
+      tl.eventCallback('onComplete', function(){ holdT = setTimeout(function(){ setStep(cur + 1); }, HOLD); });
+      prog = GS.fromTo(stepBtns[cur].querySelector('.prog'), {scaleX:0}, {scaleX:1, duration:tl.duration() + HOLD/1000, ease:'none'});
+    } else {
+      tl.repeat(-1).repeatDelay(1.4);
+    }
+    tl.play(0);
+    if(s.anim === 'labels'){
+      GS.from(panel.querySelectorAll('.lbl'), {scale:.3, opacity:0, duration:.45, stagger:.7, delay:.5, ease:'back.out(2)'});
+    }
+  } else if(playing){
+    holdT = setTimeout(function(){ setStep(cur + 1); }, HOLD + 3000);
+  }
+}
+playBtn.addEventListener('click', function(){ started = true; setPlaying(!playing); setStep(cur); });
+document.getElementById('prev').addEventListener('click', function(){ started = true; setPlaying(false); setStep(cur - 1); });
+document.getElementById('next').addEventListener('click', function(){ started = true; setPlaying(false); setStep(cur + 1); });
+const stage = document.getElementById('stage');
+stage.addEventListener('keydown', function(ev){
+  if(ev.target !== stage) return;
+  if(ev.key === 'ArrowRight'){ ev.preventDefault(); started = true; setPlaying(false); setStep(cur + 1); }
+  else if(ev.key === 'ArrowLeft'){ ev.preventDefault(); started = true; setPlaying(false); setStep(cur - 1); }
+});
+setPlaying(false);
+setStep(0);
+if('IntersectionObserver' in window){
+  const io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting && e.intersectionRatio >= .35 && !started && !RM){ started = true; setPlaying(true); setStep(cur); }
+      else if(!e.isIntersecting && playing){ started = true; setPlaying(false); setStep(cur); }
+    });
+  }, {threshold:[0, .35]});
+  io.observe(stage);
+}
+window.V2.ANIM = ANIM;
+})();
+</script>
+</body>
+</html>
